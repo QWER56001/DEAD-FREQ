@@ -143,11 +143,7 @@ func _update_resonance(delta: float) -> void:
 	if overdrive_timer > 0.0:
 		overdrive_timer = maxf(0.0, overdrive_timer - delta)
 		if overdrive_timer <= 0.0:
-			resonance = 34.0
-			resonance_decay_delay = 1.3
-			combo_count = 0
-			if is_instance_valid(coil_material):
-				coil_material.emission = Color(0.9, 0.055, 0.012)
+			_finish_overdrive()
 		return
 	if combo_timer > 0.0:
 		combo_timer = maxf(0.0, combo_timer - delta)
@@ -252,6 +248,15 @@ func _start_overdrive() -> void:
 		coil_material.emission = Color(0.08, 1.0, 0.88)
 		coil_material.albedo_color = Color(0.18, 0.8, 0.72)
 
+func _finish_overdrive() -> void:
+	overdrive_timer = 0.0
+	resonance = 34.0
+	resonance_decay_delay = 1.3
+	combo_count = 0
+	if is_instance_valid(coil_material):
+		coil_material.emission = Color(0.9, 0.055, 0.012)
+		coil_material.albedo_color = Color(0.7, 0.17, 0.07)
+
 func on_enemy_killed() -> void:
 	_register_combo()
 	_add_resonance(15.0)
@@ -347,7 +352,9 @@ func _update_ghost(delta: float) -> void:
 	var blend := 0.0
 	if time_b > time_a:
 		blend = clampf((ghost_clock + float(ghost_frames[0]["time"]) - time_a) / (time_b - time_a), 0.0, 1.0)
-	ghost.global_position = (frame_a["position"] as Vector3).lerp(frame_b["position"] as Vector3, blend)
+	var position_a: Vector3 = frame_a["position"]
+	var position_b: Vector3 = frame_b["position"]
+	ghost.global_position = position_a.lerp(position_b, blend)
 	ghost.rotation.y = lerp_angle(float(frame_a["yaw"]), float(frame_b["yaw"]), blend)
 	if ghost_clock >= ghost_duration:
 		ghost.queue_free()
@@ -361,6 +368,8 @@ func damage(amount: float) -> void:
 	combo_timer = 0.0
 	if overdrive_timer > 0.0:
 		overdrive_timer = maxf(0.0, overdrive_timer - 0.9)
+		if overdrive_timer <= 0.0:
+			_finish_overdrive()
 	else:
 		resonance = maxf(0.0, resonance - 22.0)
 		resonance_decay_delay = 0.0
