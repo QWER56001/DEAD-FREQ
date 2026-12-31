@@ -27,9 +27,15 @@ var ghost_duration := 0.0
 var ghost_frame_index := 0
 var echo_time_remaining := 0.0
 
+var parry_window_timer := 0.0
+var parry_cooldown_timer := 0.0
+var parry_success_timer := 0.0
+
 var aiming_at_enemy := false
 var aim_target_health := 0.0
 var aim_target_max_health := 0.0
+var aim_target_distance := 0.0
+var aim_target_warning := false
 var hit_confirm_timer := 0.0
 var damage_feedback_timer := 0.0
 
@@ -39,6 +45,8 @@ var fire_cooldown := 0.0
 var weapon: Node3D
 var weapon_home := Vector3(0.32, -0.28, -0.55)
 var recoil := 0.0
+var move_animation_time := 0.0
+var camera_base_position := Vector3(0, 0.55, 0)
 var coil_material: StandardMaterial3D
 
 func _ready() -> void:
@@ -114,6 +122,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		shoot()
 	if event.is_action_pressed("afterimage"):
 		activate_afterimage()
+	if event.is_action_pressed("parry"):
+		begin_parry()
 
 func _physics_process(delta: float) -> void:
 	record_elapsed += delta
@@ -144,15 +154,36 @@ func _physics_process(delta: float) -> void:
 	fire_cooldown = maxf(0.0, fire_cooldown - delta)
 	dash_cooldown = maxf(0.0, dash_cooldown - delta)
 	afterimage_cooldown = maxf(0.0, afterimage_cooldown - delta)
+	parry_window_timer = maxf(0.0, parry_window_timer - delta)
+	parry_cooldown_timer = maxf(0.0, parry_cooldown_timer - delta)
+	parry_success_timer = maxf(0.0, parry_success_timer - delta)
 	hit_confirm_timer = maxf(0.0, hit_confirm_timer - delta)
 	damage_feedback_timer = maxf(0.0, damage_feedback_timer - delta)
 	_update_resonance(delta)
 	_update_aim_target()
 
+	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
+	if is_on_floor() and horizontal_speed > 0.65:
+		move_animation_time += delta * clampf(horizontal_speed / SPEED, 0.3, 1.3) * 8.0
+	var move_factor := clampf(horizontal_speed / SPEED, 0.0, 1.0) if is_on_floor() else 0.0
+	var bob_offset := Vector3(sin(move_animation_time * 0.5) * 0.018, absf(sin(move_animation_time)) * 0.028, 0.0) * move_factor
+	camera.position = camera.position.lerp(camera_base_position + bob_offset, delta * 12.0)
+
 	recoil = move_toward(recoil, 0.0, delta * 4.5)
 	if is_instance_valid(weapon):
-		weapon.position = weapon_home + Vector3(0, recoil * 0.045, recoil * 0.12)
-		camera.fov = lerpf(camera.fov, 95.0 if dash_timer > 0.0 else (91.0 if overdrive_timer > 0.0 else 88.0), delta * 8.0)
+		var sway := Vector3(sin(move_animation_time * 0.5) * 0.014, -absf(sin(move_animation_time)) * 0.018, 0.0) * move_factor
+		weapon.position = weapon_home + sway + Vector3(0, recoil * 0.045, recoil * 0.12)
+		var parry_tilt := 0.0
+		if parry_window_timer > 0.0:
+			parry_tilt = 0.12
+		elif parry_success_timer > 0.0:
+			parry_tilt = -0.18
+		weapon.rotation.z = lerpf(weapon.rotation.z, parry_tilt + sin(move_animation_time * 0.5) * 0.018 * move_factor, delta * 14.0)
+		weapon.rotation.x = lerpf(weapon.rotation.x, recoil * 0.16, delta * 16.0)
+		var target_fov := 95.0 if dash_timer > 0.0 else (91.0 if overdrive_timer > 0.0 else 88.0)
+		if parry_success_timer > 0.0:
+			target_fov += 2.0
+		camera.fov = lerpf(camera.fov, target_fov, delta * 8.0)
 
 	_record(delta)
 	_update_ghost(delta)
@@ -242,6 +273,8 @@ func _update_aim_target() -> void:
 	aiming_at_enemy = false
 	aim_target_health = 0.0
 	aim_target_max_health = 0.0
+	aim_target_distance = 0.0
+	aim_target_warning = false
 	if not is_instance_valid(camera):
 		return
 	var origin := camera.global_position
@@ -257,9 +290,27 @@ func _update_aim_target() -> void:
 	aiming_at_enemy = true
 	aim_target_health = float(target.get("health"))
 	aim_target_max_health = float(target.get("max_health"))
+	aim_target_distance = origin.distance_to(hit["position"])
+	aim_target_warning = bool(target.get("attack_warning"))
 
 func has_active_echo() -> bool:
 	return is_instance_valid(ghost)
+
+func begin_parry() -> void:
+	if parry_cooldown_timer > 0.0 or parry_window_timer > 0.0:
+		return
+	parry_window_timer = 0.23
+	parry_cooldown_timer = 1.35
+
+func resolve_parry(attacker: Node3D) -> bool:
+	if parry_window_timer <= 0.0:
+		return false
+	parry_window_timer = 0.0
+	parry_success_timer = 0.42
+	_add_resonance(12.0)
+	if is_instance_valid(attacker) and attacker.has_method("on_parried"):
+		attacker.call("on_parried")
+	return true
 
 func _register_combo() -> void:
 	combo_count += 1
