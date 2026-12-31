@@ -1,7 +1,7 @@
 extends CharacterBody3D
 
 const SPEED := 9.0
-const JUMP_VELOCITY := 6.0
+const JUMP_VELOCITY := 6.4
 const MOUSE_SENS := 0.0022
 const RECORD_STEP := 0.06
 const RECORD_TIME := 2.4
@@ -18,6 +18,9 @@ var ghost_clock := 0.0
 var camera: Camera3D
 var pitch := 0.0
 var fire_cooldown := 0.0
+var weapon: Node3D
+var weapon_home := Vector3(0.32, -0.28, -0.55)
+var recoil := 0.0
 
 func _ready() -> void:
 	var collision := CollisionShape3D.new()
@@ -29,16 +32,55 @@ func _ready() -> void:
 	camera = Camera3D.new()
 	camera.position = Vector3(0, 0.55, 0)
 	camera.current = true
+	camera.fov = 88.0
 	add_child(camera)
-	var gun := MeshInstance3D.new()
-	var gun_mesh := BoxMesh.new()
-	gun_mesh.size = Vector3(0.18, 0.16, 0.55)
-	gun.mesh = gun_mesh
-	gun.position = Vector3(0.32, -0.28, -0.55)
-	var gun_mat := StandardMaterial3D.new()
-	gun_mat.albedo_color = Color(0.18, 0.22, 0.21)
-	gun.material_override = gun_mat
-	camera.add_child(gun)
+	_build_weapon()
+
+func _material(color: Color, glow: Color = Color.BLACK) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.roughness = 0.55
+	if glow != Color.BLACK:
+		m.emission_enabled = true
+		m.emission = glow
+	return m
+
+func _weapon_part(mesh: Mesh, pos: Vector3, material: Material) -> void:
+	var part := MeshInstance3D.new()
+	part.mesh = mesh
+	part.position = pos
+	part.material_override = material
+	weapon.add_child(part)
+
+func _build_weapon() -> void:
+	weapon = Node3D.new()
+	weapon.position = weapon_home
+	camera.add_child(weapon)
+	var dark := _material(Color(0.075, 0.09, 0.09))
+	var metal := _material(Color(0.28, 0.31, 0.29))
+	var hot := _material(Color(0.7, 0.17, 0.07), Color(0.9, 0.055, 0.012))
+	var receiver := BoxMesh.new()
+	receiver.size = Vector3(0.2, 0.18, 0.48)
+	_weapon_part(receiver, Vector3.ZERO, dark)
+	var top := BoxMesh.new()
+	top.size = Vector3(0.11, 0.07, 0.32)
+	_weapon_part(top, Vector3(0, 0.12, -0.08), metal)
+	var barrel := CylinderMesh.new()
+	barrel.top_radius = 0.045
+	barrel.bottom_radius = 0.055
+	barrel.height = 0.48
+	var barrel_part := MeshInstance3D.new()
+	barrel_part.mesh = barrel
+	barrel_part.rotation.x = PI / 2.0
+	barrel_part.position = Vector3(0, 0.01, -0.43)
+	barrel_part.material_override = metal
+	weapon.add_child(barrel_part)
+	var grip := BoxMesh.new()
+	grip.size = Vector3(0.12, 0.23, 0.14)
+	_weapon_part(grip, Vector3(0, -0.18, 0.12), dark)
+	var coil := BoxMesh.new()
+	coil.size = Vector3(0.22, 0.055, 0.16)
+	_weapon_part(coil, Vector3(0, -0.01, 0.16), hot)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -52,7 +94,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	if not is_on_floor():
-		velocity.y -= 19.0 * delta
+		velocity.y -= 20.0 * delta
 	elif Input.is_action_just_pressed("jump"):
 		velocity.y = JUMP_VELOCITY
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
@@ -71,6 +113,10 @@ func _physics_process(delta: float) -> void:
 	fire_cooldown = maxf(0.0, fire_cooldown - delta)
 	afterimage_cooldown = maxf(0.0, afterimage_cooldown - delta)
 	resonance = maxf(0.0, resonance - 5.0 * delta)
+	recoil = move_toward(recoil, 0.0, delta * 4.5)
+	if is_instance_valid(weapon):
+		weapon.position = weapon_home + Vector3(0, recoil * 0.045, recoil * 0.12)
+		camera.fov = lerpf(camera.fov, 94.0 if dash_timer > 0.0 else 88.0, delta * 8.0)
 	_record(delta)
 	_update_ghost(delta)
 
@@ -83,34 +129,46 @@ func _record(delta: float) -> void:
 	while snapshots.size() > int(RECORD_TIME / RECORD_STEP):
 		snapshots.pop_front()
 
+func _spawn_beam(from: Vector3, to: Vector3, color: Color, width: float, duration: float) -> void:
+	var beam := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(width, width, from.distance_to(to))
+	beam.mesh = mesh
+	var mat := _material(color, color)
+	beam.material_override = mat
+	get_tree().current_scene.add_child(beam)
+	beam.global_position = (from + to) * 0.5
+	beam.look_at(to, Vector3.UP)
+	var tween := create_tween()
+	tween.tween_property(beam, "transparency", 1.0, duration)
+	tween.tween_callback(beam.queue_free)
+
 func shoot() -> void:
 	if fire_cooldown > 0.0:
 		return
 	fire_cooldown = 0.16 if resonance < 100.0 else 0.09
+	recoil = 1.0
 	var origin := camera.global_position
 	var destination := origin + -camera.global_transform.basis.z * 80.0
 	var query := PhysicsRayQueryParameters3D.create(origin, destination)
 	query.exclude = [self]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	var end_point: Vector3 = hit.position if hit else destination
 	if hit and hit.collider.has_method("take_damage"):
 		hit.collider.take_damage(34.0)
 		_add_resonance(10.0)
+		_spawn_beam(origin, end_point, Color(1.0, 0.28, 0.09), 0.035, 0.12)
 	else:
 		_add_resonance(2.0)
-	var flash := MeshInstance3D.new()
-	var flash_mesh := BoxMesh.new()
-	flash_mesh.size = Vector3(0.035, 0.035, 1.2)
-	flash.mesh = flash_mesh
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(1.0, 0.25, 0.08)
-	material.emission_enabled = true
-	material.emission = Color(1.0, 0.08, 0.015)
-	flash.material_override = material
-	flash.global_position = origin + -camera.global_transform.basis.z
-	flash.global_basis = camera.global_basis
-	get_tree().current_scene.add_child(flash)
+		_spawn_beam(origin, end_point, Color(0.75, 0.22, 0.1), 0.018, 0.07)
+	var flash := OmniLight3D.new()
+	flash.light_color = Color(1.0, 0.24, 0.08)
+	flash.light_energy = 2.8
+	flash.omni_range = 4.0
+	flash.position = Vector3(0.32, -0.22, -1.0)
+	camera.add_child(flash)
 	var tween := create_tween()
-	tween.tween_property(flash, "scale", Vector3(0.01, 0.01, 0.01), 0.09)
+	tween.tween_property(flash, "light_energy", 0.0, 0.055)
 	tween.tween_callback(flash.queue_free)
 
 func _add_resonance(amount: float) -> void:
