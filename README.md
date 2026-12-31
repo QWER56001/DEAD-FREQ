@@ -19,13 +19,15 @@ A retro-CGI biomechanical arena FPS prototype built for Godot 4.8.
   - Sentinel — balanced hovering pursuer
   - Skitter — fast, weaving six-limbed attacker
   - Bulwark — slow armored heavy with a powerful telegraphed strike
+- Improved enemy navigation: obstacle probes steer around walls and cover, line-of-sight checks prevent attacks through solid geometry, and a stuck-recovery turn helps enemies escape corners
 - Enemies navigate between both floors using the nearest connecting ramp; upper-floor pursuit follows the balcony perimeter instead of cutting across the open atrium
+- Expanded the Reactor Bay from 44 × 44 to 60 × 60 units, extending the perimeter, upper service ring, floor markings, lighting, structural supports and enemy spawn lanes
 - Procedural biomechanical surface shader with mottling, pits and vein-like fibers
 - Enemy hit, attack and defeat effects with sound cues
 - Round-based incursions with a short intermission and escalating pressure
 - Target scan identifies hostile archetypes and shows core integrity, range and attack warning
 - Retro instrument HUD with vitality, Resonance, Echo and Deflect readouts
-- Enclosed two-storey Reactor Bay, 44 × 44 units, with an upper service-ring balcony, open central atrium, two broad connecting ramps, solid perimeter walls, reactor gantry, floor inlays and mixed practical lighting
+- Enclosed two-storey Reactor Bay, 60 × 60 units, with an upper service-ring balcony, open central atrium, two broad connecting ramps, solid perimeter walls, reactor gantry, floor inlays and mixed practical lighting
 - Retro post-processing: low-resolution color quantization, dithering, scanlines and restrained vignette
 - Softer procedural sound effects with reduced noise and a low-pass filter to tame sharp high frequencies; enemy cues remain spatialized in 3D
 - Quiet, beatless reactor background score layered under the machinery hum, with separate sound-effect and ambience/score volume controls
