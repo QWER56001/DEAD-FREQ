@@ -116,6 +116,7 @@ func _build_arena() -> void:
 	environment.fog_density = 0.012
 	world.environment = environment
 	add_child(world)
+	_add_retro_post()
 
 func _mesh_box(pos: Vector3, size: Vector3, material: Material) -> MeshInstance3D:
 	var instance := MeshInstance3D.new()
@@ -265,3 +266,22 @@ func _update_hud() -> void:
 		afterimage_label.text = "AFTERIMAGE   /   READY"
 	else:
 		afterimage_label.text = "AFTERIMAGE   /   %.1f SEC" % cooldown
+
+func _add_retro_post() -> void:
+	var post_layer := CanvasLayer.new()
+	post_layer.name = "RetroPostLayer"
+	post_layer.layer = -1
+	var overlay := ColorRect.new()
+	overlay.name = "RetroGrade"
+	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var post_material := ShaderMaterial.new()
+	post_material.shader = load("res://shaders/retro_post.gdshader")
+	post_material.set_shader_parameter("pixel_resolution", Vector2(640.0, 360.0))
+	post_material.set_shader_parameter("color_steps", 9.0)
+	post_material.set_shader_parameter("dither_amount", 0.42)
+	post_material.set_shader_parameter("vignette_strength", 0.16)
+	post_material.set_shader_parameter("scanline_strength", 0.018)
+	overlay.material = post_material
+	post_layer.add_child(overlay)
+	add_child(post_layer)
