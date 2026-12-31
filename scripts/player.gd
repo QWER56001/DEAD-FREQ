@@ -459,6 +459,7 @@ func _shoot_carbine() -> void:
 	else:
 		_break_combo()
 	_muzzle_flash(Color(1.0, 0.24, 0.08), 2.8)
+	_play_sfx("carbine")
 
 func _shoot_scattergun() -> void:
 	if fire_cooldown > 0.0:
@@ -477,6 +478,7 @@ func _shoot_scattergun() -> void:
 	else:
 		_break_combo()
 	_muzzle_flash(Color(1.0, 0.56, 0.2), 3.8)
+	_play_sfx("scatter")
 
 func _shoot_lance() -> void:
 	if fire_cooldown > 0.0:
@@ -516,6 +518,57 @@ func _shoot_lance() -> void:
 	else:
 		_break_combo()
 	_muzzle_flash(Color(0.08, 0.95, 0.82), 4.2)
+	_play_sfx("lance")
+
+func _shoot_maul() -> void:
+	if fire_cooldown > 0.0:
+		return
+	fire_cooldown = 0.9 if overdrive_timer <= 0.0 else 0.72
+	recoil = 0.8
+	var maul_model: Node3D = weapon_models[3]
+	maul_model.rotation = Vector3(-0.75, 0.0, 0.72)
+	var swing := create_tween()
+	swing.tween_property(maul_model, "rotation", Vector3(1.05, 0.0, -0.82), 0.12).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	swing.tween_property(maul_model, "rotation", Vector3.ZERO, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+	var origin := camera.global_position
+	var facing := -camera.global_transform.basis.z
+	var flat_direction := Vector3(facing.x, 0.0, facing.z).normalized()
+	var center := origin + flat_direction * 1.7 + Vector3(0, -0.42, 0)
+	var hit_shape := SphereShape3D.new()
+	hit_shape.radius = 2.45
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = hit_shape
+	query.transform = Transform3D(Basis.IDENTITY, center)
+	query.exclude = [get_rid()]
+	query.collide_with_bodies = true
+	var contacts := get_world_3d().direct_space_state.intersect_shape(query, 16)
+	var struck := 0
+	for contact in contacts:
+		var target: Object = contact.get("collider")
+		if target == null or not target.has_method("take_damage"):
+			continue
+		var target_node := target as Node3D
+		if not is_instance_valid(target_node):
+			continue
+		var to_target := target_node.global_position - global_position
+		to_target.y = 0.0
+		if to_target.length() > 0.001 and flat_direction.dot(to_target.normalized()) < 0.18:
+			continue
+		var impact := 94.0 if overdrive_timer > 0.0 else 82.0
+		target.call("take_damage", impact)
+		if target.has_method("receive_melee_hit"):
+			target.call("receive_melee_hit", flat_direction, 12.0)
+		struck += 1
+		hit_confirm_timer = 0.2
+		_add_resonance(5.5)
+	if struck > 0:
+		_register_combo()
+		_play_sfx("impact")
+	else:
+		_break_combo()
+	_play_sfx("maul")
+	_muzzle_flash(Color(0.08, 0.95, 0.82), 1.5)
 
 func _fire_ray(spread: float, max_distance: float, damage_amount: float, color: Color, width: float, duration: float) -> bool:
 	var origin := camera.global_position
@@ -554,6 +607,11 @@ func _muzzle_flash(color: Color, energy: float) -> void:
 	flash_tween.tween_property(muzzle_flash, "light_energy", 0.0, 0.065)
 	flash_tween.tween_callback(muzzle_flash.queue_free)
 
+func _play_sfx(sound_name: String) -> void:
+	var manager := get_tree().current_scene.get_node_or_null("AudioManager")
+	if is_instance_valid(manager) and manager.has_method("play_sfx"):
+		manager.call("play_sfx", sound_name)
+
 func _update_aim_target() -> void:
 	aiming_at_enemy = false
 	aim_target_health = 0.0
@@ -586,6 +644,7 @@ func begin_parry() -> void:
 		return
 	parry_window_timer = 0.23
 	parry_cooldown_timer = 1.35
+	_play_sfx("deflect")
 
 func resolve_parry(attacker: Node3D) -> bool:
 	if parry_window_timer <= 0.0:
@@ -810,5 +869,6 @@ func damage(amount: float) -> void:
 		resonance = maxf(0.0, resonance - 22.0)
 		resonance_decay_delay = 0.0
 
+	_play_sfx("hurt")
 	if health <= 0.0:
 		get_tree().reload_current_scene()
