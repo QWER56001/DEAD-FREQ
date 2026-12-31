@@ -6,7 +6,14 @@ var enemies: Array[Node3D] = []
 var stats_label: Label
 var wave_label: Label
 var afterimage_label: Label
+var target_panel: PanelContainer
 var target_label: Label
+var target_health_label: Label
+var target_status_label: Label
+var target_range_label: Label
+var target_health_bar: ProgressBar
+var target_health_fill_style: StyleBoxFlat
+var parry_label: Label
 var resonance_label: Label
 var resonance_bar: ProgressBar
 var resonance_fill_style: StyleBoxFlat
@@ -40,7 +47,7 @@ func _process(delta: float) -> void:
 		intermission_timer -= delta
 		if intermission_timer <= 0.0:
 			_start_next_wave()
-	_update_hud()
+	_update_hud(delta)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
@@ -249,14 +256,90 @@ func _build_hud() -> void:
 	afterimage_label.add_theme_color_override("font_color", Color(0.36, 0.86, 0.82))
 	hud.add_child(afterimage_label)
 
+	target_panel = PanelContainer.new()
+	target_panel.name = "TargetDiagnostics"
+	target_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	target_panel.position = Vector2(-320, 86)
+	target_panel.size = Vector2(300, 128)
+	target_panel.custom_minimum_size = Vector2(300, 128)
+	target_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	target_panel.modulate.a = 0.0
+	var target_panel_style := StyleBoxFlat.new()
+	target_panel_style.bg_color = Color(0.012, 0.023, 0.026, 0.94)
+	target_panel_style.border_color = Color(0.08, 0.55, 0.52, 0.95)
+	target_panel_style.set_border_width_all(1)
+	target_panel_style.set_corner_radius_all(2)
+	target_panel_style.content_margin_left = 11.0
+	target_panel_style.content_margin_right = 11.0
+	target_panel_style.content_margin_top = 8.0
+	target_panel_style.content_margin_bottom = 8.0
+	target_panel.add_theme_stylebox_override("panel", target_panel_style)
+	hud.add_child(target_panel)
+
+	var target_column := VBoxContainer.new()
+	target_column.add_theme_constant_override("separation", 4)
+	target_panel.add_child(target_column)
+
+	var target_header := HBoxContainer.new()
+	target_column.add_child(target_header)
+	var target_header_label := Label.new()
+	target_header_label.text = "FIELD SCAN  /  LINK 01"
+	target_header_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	target_header_label.add_theme_font_size_override("font_size", 10)
+	target_header_label.add_theme_color_override("font_color", Color(0.28, 0.82, 0.75))
+	target_header.add_child(target_header_label)
+	var target_lock_label := Label.new()
+	target_lock_label.text = "LOCKED"
+	target_lock_label.add_theme_font_size_override("font_size", 10)
+	target_lock_label.add_theme_color_override("font_color", Color(0.82, 0.36, 0.2))
+	target_header.add_child(target_lock_label)
+
 	target_label = Label.new()
-	target_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	target_label.position = Vector2(-270, 66)
-	target_label.size = Vector2(245, 20)
-	target_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	target_label.add_theme_font_size_override("font_size", 12)
-	target_label.add_theme_color_override("font_color", Color(0.84, 0.9, 0.82))
-	hud.add_child(target_label)
+	target_label.text = "SENTINEL  /  TYPE 01"
+	target_label.add_theme_font_size_override("font_size", 15)
+	target_label.add_theme_color_override("font_color", Color(0.88, 0.91, 0.82))
+	target_column.add_child(target_label)
+
+	target_health_label = Label.new()
+	target_health_label.text = "CORE INTEGRITY  /  100%"
+	target_health_label.add_theme_font_size_override("font_size", 10)
+	target_health_label.add_theme_color_override("font_color", Color(0.69, 0.76, 0.72))
+	target_column.add_child(target_health_label)
+
+	target_health_bar = ProgressBar.new()
+	target_health_bar.custom_minimum_size = Vector2(260, 8)
+	target_health_bar.min_value = 0
+	target_health_bar.max_value = 100
+	target_health_bar.show_percentage = false
+	var target_bar_background := StyleBoxFlat.new()
+	target_bar_background.bg_color = Color(0.035, 0.055, 0.058)
+	target_health_fill_style = StyleBoxFlat.new()
+	target_health_fill_style.bg_color = Color(0.86, 0.25, 0.11)
+	target_health_bar.add_theme_stylebox_override("background", target_bar_background)
+	target_health_bar.add_theme_stylebox_override("fill", target_health_fill_style)
+	target_column.add_child(target_health_bar)
+
+	var target_footer := HBoxContainer.new()
+	target_column.add_child(target_footer)
+	target_status_label = Label.new()
+	target_status_label.text = "HOSTILE SIGNATURE  /  TRACKING"
+	target_status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	target_status_label.add_theme_font_size_override("font_size", 9)
+	target_status_label.add_theme_color_override("font_color", Color(0.58, 0.68, 0.65))
+	target_footer.add_child(target_status_label)
+	target_range_label = Label.new()
+	target_range_label.text = "RANGE  --"
+	target_range_label.add_theme_font_size_override("font_size", 9)
+	target_range_label.add_theme_color_override("font_color", Color(0.28, 0.82, 0.75))
+	target_footer.add_child(target_range_label)
+
+	parry_label = Label.new()
+	parry_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	parry_label.position = Vector2(24, -126)
+	parry_label.size = Vector2(250, 20)
+	parry_label.add_theme_font_size_override("font_size", 12)
+	parry_label.add_theme_color_override("font_color", Color(0.3, 0.82, 0.75))
+	hud.add_child(parry_label)
 
 	afterimage_bar = ProgressBar.new()
 	afterimage_bar.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -306,7 +389,7 @@ func _build_hud() -> void:
 	hud.add_child(crosshair)
 
 	var help := Label.new()
-	help.text = "WASD MOVE   SPACE JUMP   SHIFT DASH   LMB FIRE   E DEPLOY ECHO BAIT   ESC MOUSE"
+	help.text = "WASD MOVE   SPACE JUMP   SHIFT DASH   LMB FIRE   RMB / F DEFLECT   E ECHO   ESC MOUSE"
 	help.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	help.position = Vector2(270, -31)
 	help.add_theme_font_size_override("font_size", 12)
@@ -350,11 +433,37 @@ func _update_hud() -> void:
 	var aiming := bool(player.get("aiming_at_enemy"))
 	var target_health := float(player.get("aim_target_health"))
 	var target_max_health := float(player.get("aim_target_max_health"))
+	var target_distance := float(player.get("aim_target_distance"))
+	var target_warning := bool(player.get("aim_target_warning"))
+	target_panel.modulate.a = move_toward(target_panel.modulate.a, 1.0 if aiming else 0.0, delta * 8.0)
+	target_panel.visible = target_panel.modulate.a > 0.01 or aiming
 	if aiming:
-		target_label.text = "SENTINEL   %03d / %03d" % [roundi(target_health), roundi(target_max_health)]
+		target_health_label.text = "CORE INTEGRITY  /  %03d : %03d" % [roundi(target_health), roundi(target_max_health)]
+		target_health_bar.max_value = maxf(target_max_health, 1.0)
+		target_health_bar.value = target_health
+		target_health_fill_style.bg_color = Color(0.94, 0.72, 0.16) if target_health_ratio(target_health, target_max_health) < 0.3 else Color(0.86, 0.25, 0.11)
+		target_status_label.text = "ATTACK TELEGRAPH  /  DEFLECT" if target_warning else "HOSTILE SIGNATURE  /  TRACKING"
+		target_status_label.add_theme_color_override("font_color", Color(1.0, 0.66, 0.22) if target_warning else Color(0.58, 0.68, 0.65))
+		target_range_label.text = "RANGE  %.1f M" % target_distance
 	else:
-		target_label.text = ""
+		target_status_label.text = "NO SIGNAL"
 	var hit_confirm := float(player.get("hit_confirm_timer"))
+
+	var parry_window := float(player.get("parry_window_timer"))
+	var parry_success := float(player.get("parry_success_timer"))
+	var parry_cooldown := float(player.get("parry_cooldown_timer"))
+	if parry_success > 0.0:
+		parry_label.text = "DEFLECT  /  SUCCESS"
+		parry_label.add_theme_color_override("font_color", Color(0.18, 1.0, 0.78))
+	elif parry_window > 0.0:
+		parry_label.text = "DEFLECT  /  WINDOW OPEN"
+		parry_label.add_theme_color_override("font_color", Color(1.0, 0.73, 0.24))
+	elif parry_cooldown <= 0.0:
+		parry_label.text = "RMB / F   DEFLECT READY"
+		parry_label.add_theme_color_override("font_color", Color(0.3, 0.82, 0.75))
+	else:
+		parry_label.text = "DEFLECT RECHARGE  /  %.1f S" % parry_cooldown
+		parry_label.add_theme_color_override("font_color", Color(0.48, 0.55, 0.53))
 	crosshair.text = "x" if hit_confirm > 0.0 else "+"
 	if hit_confirm > 0.0:
 		crosshair.add_theme_color_override("font_color", Color(0.92, 1.0, 0.9))
@@ -379,3 +488,6 @@ func _add_retro_post() -> void:
 	overlay.material = post_material
 	post_layer.add_child(overlay)
 	add_child(post_layer)
+
+func target_health_ratio(current: float, maximum: float) -> float:
+	return clampf(current / maxf(maximum, 1.0), 0.0, 1.0)
