@@ -548,7 +548,7 @@ func _build_hud() -> void:
 	var help := Label.new()
 	help.text = "WASD MOVE   SPACE JUMP   SHIFT DASH   LMB FIRE   RMB / F DEFLECT   E ECHO   ESC MOUSE"
 	help.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	help.position = Vector2(270, -31)
+	help.position = Vector2(270, -18)
 	help.add_theme_font_size_override("font_size", 12)
 	help.add_theme_color_override("font_color", Color(0.48, 0.56, 0.54))
 	hud.add_child(help)
