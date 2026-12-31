@@ -435,6 +435,8 @@ func _random_spawn_point() -> Vector3:
 					candidate = Vector3(-18.1, 3.85, lane * 0.78)
 				_:
 					candidate = Vector3(18.1, 3.85, lane * 0.78)
+			if absf(candidate.x) > 17.0 and absf(absf(candidate.z) - 6.4) < 1.8:
+				continue
 		else:
 			var angle := randf() * TAU
 			var radius := randf_range(10.8, 13.3)
@@ -812,7 +814,7 @@ func _build_pause_menu() -> void:
 	column.add_child(exit_button)
 
 	var controls := Label.new()
-	controls.text = "WASD MOVE   /   SPACE JUMP   /   1-4 WEAPONS"
+	controls.text = "WASD / TOUCH STICK MOVE   /   JUMP   /   DASH   /   ECHO"
 	controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	controls.add_theme_font_size_override("font_size", 9)
 	controls.add_theme_color_override("font_color", Color(0.45, 0.56, 0.53))
