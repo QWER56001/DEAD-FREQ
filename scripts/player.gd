@@ -34,6 +34,8 @@ var ghost_shot_index := 0
 var camera: Camera3D
 var pitch := 0.0
 var fire_cooldown := 0.0
+var aim_check_clock := 0.0
+var aiming_at_enemy := false
 var weapon: Node3D
 var weapon_home := Vector3(0.32, -0.28, -0.55)
 var recoil := 0.0
@@ -142,6 +144,10 @@ func _physics_process(delta: float) -> void:
 		camera.fov = lerpf(camera.fov, 95.0 if dash_timer > 0.0 else (91.0 if overdrive_timer > 0.0 else 88.0), delta * 8.0)
 	_record(delta)
 	_update_ghost(delta)
+	aim_check_clock += delta
+	if aim_check_clock >= 0.08:
+		aim_check_clock = 0.0
+		_update_aim_feedback()
 
 func _update_resonance(delta: float) -> void:
 	if overdrive_timer > 0.0:
@@ -230,6 +236,18 @@ func shoot() -> void:
 	var flash_tween := create_tween()
 	flash_tween.tween_property(muzzle_flash, "light_energy", 0.0, 0.055)
 	flash_tween.tween_callback(muzzle_flash.queue_free)
+
+ 
+func _update_aim_feedback() -> void:
+	if not is_instance_valid(camera):
+		aiming_at_enemy = false
+		return
+	var origin := camera.global_position
+	var destination := origin + -camera.global_transform.basis.z * 80.0
+	var query := PhysicsRayQueryParameters3D.create(origin, destination)
+	query.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	aiming_at_enemy = not hit.is_empty() and hit["collider"].has_method("take_damage")
 
 func _register_combo() -> void:
 	combo_count += 1
