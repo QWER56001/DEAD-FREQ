@@ -222,7 +222,6 @@ func shoot() -> void:
 		_register_combo()
 		_add_resonance(7.0 + minf(float(combo_count), 9.0) * 1.25)
 		_spawn_beam(origin, end_point, Color(1.0, 0.32, 0.1), 0.04, 0.13)
-		var scene := get_tree().current_scene
 		hit_confirm_timer = 0.14
 	else:
 		combo_count = 0
