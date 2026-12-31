@@ -170,7 +170,7 @@ func _spawn_enemy(pos: Vector3) -> void:
 	enemy.position = pos
 	add_child(enemy)
 	enemies.append(enemy)
-	enemy.tree_exited.connect(func(): enemies.erase(enemy); kills += 1)
+	enemy.tree_exited.connect(_on_enemy_exited.bind(enemy))
 
 func _build_hud() -> void:
 	hud = CanvasLayer.new()
@@ -202,3 +202,7 @@ func _build_hud() -> void:
 	help.add_theme_font_size_override("font_size", 12)
 	help.add_theme_color_override("font_color", Color(0.48, 0.56, 0.54))
 	hud.add_child(help)
+
+func _on_enemy_exited(enemy: Node3D) -> void:
+	enemies.erase(enemy)
+	kills += 1
