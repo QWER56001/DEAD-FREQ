@@ -34,7 +34,11 @@ var weapon_label: Label
 var pause_layer: CanvasLayer
 var pause_panel: PanelContainer
 var master_volume_slider: HSlider
+var sfx_volume_slider: HSlider
+var ambience_volume_slider: HSlider
 var touch_controls_check: CheckButton
+var help_label: Label
+var hud_plates: Dictionary = {}
 var touch_controls_enabled := false
 var is_paused := false
 
@@ -42,6 +46,9 @@ var wave := 0
 var kills := 0
 var wave_active := false
 var intermission_timer := 0.0
+
+const ARENA_HALF_SIZE := 30.0
+const UPPER_WALK_CENTER := 22.1
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -96,18 +103,18 @@ func _build_upper_deck(deck_material: Material, trim_material: Material, dark_ma
 	# A continuous upper service ring surrounds a large open atrium above the lower arena.
 	var deck_y := 2.75
 	var deck_thickness := 0.4
-	var north_south_size := Vector3(44.0, deck_thickness, 7.8)
-	var east_west_size := Vector3(7.8, deck_thickness, 28.4)
-	_box(Vector3(0, deck_y, -18.1), north_south_size, deck_material)
-	_box(Vector3(0, deck_y, 18.1), north_south_size, deck_material)
-	_box(Vector3(-18.1, deck_y, 0), east_west_size, deck_material)
-	_box(Vector3(18.1, deck_y, 0), east_west_size, deck_material)
+	var north_south_size := Vector3(60.0, deck_thickness, 15.8)
+	var east_west_size := Vector3(15.8, deck_thickness, 28.4)
+	_box(Vector3(0, deck_y, -UPPER_WALK_CENTER), north_south_size, deck_material)
+	_box(Vector3(0, deck_y, UPPER_WALK_CENTER), north_south_size, deck_material)
+	_box(Vector3(-UPPER_WALK_CENTER, deck_y, 0), east_west_size, deck_material)
+	_box(Vector3(UPPER_WALK_CENTER, deck_y, 0), east_west_size, deck_material)
 
 	var deck_top := deck_y + deck_thickness * 0.5
 	for side in [-1.0, 1.0]:
-		_mesh_box(Vector3(0, deck_top + 0.025, side * 18.1), Vector3(42.8, 0.05, 0.08), trim_material)
-		_mesh_box(Vector3(side * 18.1, deck_top + 0.025, 0), Vector3(0.08, 0.05, 27.1), trim_material)
-		_mesh_box(Vector3(side * 18.1, deck_top + 0.03, 0), Vector3(0.16, 0.06, 3.2), cyan_material)
+		_mesh_box(Vector3(0, deck_top + 0.025, side * UPPER_WALK_CENTER), Vector3(58.8, 0.05, 0.08), trim_material)
+		_mesh_box(Vector3(side * UPPER_WALK_CENTER, deck_top + 0.025, 0), Vector3(0.08, 0.05, 27.8), trim_material)
+		_mesh_box(Vector3(side * UPPER_WALK_CENTER, deck_top + 0.03, 0), Vector3(0.16, 0.06, 3.2), cyan_material)
 	# Inner atrium guardrails leave wide openings where the two ramps arrive.
 	for side in [-1.0, 1.0]:
 		_box(Vector3(side * 14.34, deck_top + 0.58, 0), Vector3(0.18, 1.16, 28.4), dark_material)
@@ -125,9 +132,9 @@ func _build_upper_deck(deck_material: Material, trim_material: Material, dark_ma
 		for edge in [-1.0, 1.0]:
 			_ramp_box(Vector3(edge * 3.28, ramp_center_y + 0.28, ramp_z), Vector3(0.18, 0.72, ramp_length), Vector3(ramp_rotation, 0, 0), dark_material)
 			_ramp_box(Vector3(edge * 3.28, ramp_center_y + 0.64, ramp_z), Vector3(0.24, 0.09, ramp_length), Vector3(ramp_rotation, 0, 0), trim_material)
-		_mesh_box(Vector3(0, deck_top + 0.045, side * 18.1), Vector3(6.2, 0.07, 0.22), amber_material)
+		_mesh_box(Vector3(0, deck_top + 0.045, side * 14.45), Vector3(6.2, 0.07, 0.22), amber_material)
 	# Practical lights make the elevated walkways readable from below and above.
-	for point in [Vector3(-18.0, 5.25, 0), Vector3(18.0, 5.25, 0), Vector3(0, 5.25, -18.0), Vector3(0, 5.25, 18.0)]:
+	for point in [Vector3(-22.1, 5.25, 0), Vector3(22.1, 5.25, 0), Vector3(0, 5.25, -22.1), Vector3(0, 5.25, 22.1)]:
 		var upper_light := OmniLight3D.new()
 		upper_light.position = point
 		upper_light.light_color = Color(0.58, 0.82, 0.76)
@@ -135,8 +142,8 @@ func _build_upper_deck(deck_material: Material, trim_material: Material, dark_ma
 		upper_light.omni_range = 8.5
 		upper_light.shadow_enabled = false
 		add_child(upper_light)
-	_mesh_box(Vector3(0, 5.78, -18.1), Vector3(18.0, 0.08, 0.1), cyan_material)
-	_mesh_box(Vector3(0, 5.78, 18.1), Vector3(18.0, 0.08, 0.1), cyan_material)
+	_mesh_box(Vector3(0, 5.78, -22.1), Vector3(24.0, 0.08, 0.1), cyan_material)
+	_mesh_box(Vector3(0, 5.78, 22.1), Vector3(24.0, 0.08, 0.1), cyan_material)
 	# Upper service cabinets and low cover break up long sight lines without blocking the route.
 	for side in [-1.0, 1.0]:
 		for z in [-6.4, 6.4]:
@@ -176,28 +183,28 @@ func _build_arena() -> void:
 	var cyan := _mat(Color(0.08, 0.34, 0.32), Color(0.035, 0.48, 0.42), 0.5)
 
 	# One architectural footprint: a heavy floor, an upper service ring and four structural corners.
-	_box(Vector3(0, -0.5, 0), Vector3(44, 1, 44), concrete)
-	_box(Vector3(0, 6.35, 0), Vector3(44, 0.35, 44), dark_metal)
+	_box(Vector3(0, -0.5, 0), Vector3(60, 1, 60), concrete)
+	_box(Vector3(0, 6.35, 0), Vector3(60, 0.35, 60), dark_metal)
 
 	# Solid collision walls close the arena perimeter and prevent falls into the void.
-	_box(Vector3(0, 3.1, -22.0), Vector3(44.0, 6.2, 0.65), raised_metal)
-	_box(Vector3(0, 3.1, 22.0), Vector3(44.0, 6.2, 0.65), raised_metal)
-	_box(Vector3(-22.0, 3.1, 0), Vector3(0.65, 6.2, 44.0), raised_metal)
-	_box(Vector3(22.0, 3.1, 0), Vector3(0.65, 6.2, 44.0), raised_metal)
-	_mesh_box(Vector3(0, 5.96, -21.62), Vector3(43.4, 0.12, 0.08), edge_metal)
-	_mesh_box(Vector3(0, 5.96, 21.62), Vector3(43.4, 0.12, 0.08), edge_metal)
-	_mesh_box(Vector3(-21.62, 5.96, 0), Vector3(0.08, 0.12, 43.4), edge_metal)
-	_mesh_box(Vector3(21.62, 5.96, 0), Vector3(0.08, 0.12, 43.4), edge_metal)
+	_box(Vector3(0, 3.1, -30.0), Vector3(60.0, 6.2, 0.65), raised_metal)
+	_box(Vector3(0, 3.1, 30.0), Vector3(60.0, 6.2, 0.65), raised_metal)
+	_box(Vector3(-30.0, 3.1, 0), Vector3(0.65, 6.2, 60.0), raised_metal)
+	_box(Vector3(30.0, 3.1, 0), Vector3(0.65, 6.2, 60.0), raised_metal)
+	_mesh_box(Vector3(0, 5.96, -29.62), Vector3(59.4, 0.12, 0.08), edge_metal)
+	_mesh_box(Vector3(0, 5.96, 29.62), Vector3(59.4, 0.12, 0.08), edge_metal)
+	_mesh_box(Vector3(-29.62, 5.96, 0), Vector3(0.08, 0.12, 59.4), edge_metal)
+	_mesh_box(Vector3(29.62, 5.96, 0), Vector3(0.08, 0.12, 59.4), edge_metal)
 
 	_build_upper_deck(raised_metal, edge_metal, dark_metal, amber, cyan)
 
 	# Floor plates and seams are deliberately grouped into broad lanes, not a random grid.
-	for i in range(11):
-		var lane := -20.0 + float(i) * 4.0
-		_mesh_box(Vector3(lane, 0.012, 0), Vector3(0.035, 0.018, 41.0), edge_metal)
-		_mesh_box(Vector3(0, 0.013, lane), Vector3(41.0, 0.018, 0.035), edge_metal)
-		_mesh_box(Vector3(lane, 0.018, -20.6), Vector3(2.6, 0.025, 0.16), dark_metal)
-		_mesh_box(Vector3(lane, 0.018, 20.6), Vector3(2.6, 0.025, 0.16), dark_metal)
+	for i in range(15):
+		var lane := -28.0 + float(i) * 4.0
+		_mesh_box(Vector3(lane, 0.012, 0), Vector3(0.035, 0.018, 57.0), edge_metal)
+		_mesh_box(Vector3(0, 0.013, lane), Vector3(57.0, 0.018, 0.035), edge_metal)
+		_mesh_box(Vector3(lane, 0.018, -28.6), Vector3(2.6, 0.025, 0.16), dark_metal)
+		_mesh_box(Vector3(lane, 0.018, 28.6), Vector3(2.6, 0.025, 0.16), dark_metal)
 
 	# A double inlaid ring creates a central combat landmark without blocking the route.
 	_mesh_torus(Vector3(0, 0.035, 0), 5.25, 5.12, edge_metal, Vector3(PI / 2.0, 0, 0))
@@ -209,16 +216,16 @@ func _build_arena() -> void:
 		marker.rotation.y = -angle
 
 	# Large corner supports; the pale bands are the arena's readable navigation markers.
-	for x in [-19.0, 19.0]:
-		for z in [-19.0, 19.0]:
+	for x in [-26.0, 26.0]:
+		for z in [-26.0, 26.0]:
 			_box(Vector3(x, 2.6, z), Vector3(2.1, 5.2, 2.1), raised_metal)
 			_mesh_box(Vector3(x, 4.65, z), Vector3(2.18, 0.18, 2.18), edge_metal)
 			_mesh_box(Vector3(x, 1.05, z), Vector3(2.25, 0.16, 2.25), dark_metal)
 			_mesh_box(Vector3(x, 3.2, z - 1.07), Vector3(1.35, 0.09, 0.035), cyan)
 
 	# Four chest-high obstacles make the arena playable, with contrasting upper caps.
-	for x in [-9.0, 9.0]:
-		for z in [-9.0, 9.0]:
+	for x in [-12.0, 12.0]:
+		for z in [-12.0, 12.0]:
 			_box(Vector3(x, 1.8, z), Vector3(1.55, 3.6, 1.55), raised_metal)
 			_mesh_box(Vector3(x, 3.66, z), Vector3(1.75, 0.12, 1.75), amber)
 			_mesh_box(Vector3(x, 0.12, z), Vector3(1.7, 0.12, 1.7), dark_metal)
@@ -226,19 +233,19 @@ func _build_arena() -> void:
 				_mesh_box(Vector3(x + side * 0.79, 1.8, z), Vector3(0.045, 2.7, 0.8), edge_metal)
 
 	# Wall recesses and light strips make the room feel constructed instead of boxed in.
-	for i in range(9):
-		var t := -16.0 + float(i) * 4.0
+	for i in range(13):
+		var t := -24.0 + float(i) * 4.0
 		for side in [-1.0, 1.0]:
-			_mesh_box(Vector3(t, 3.5, side * 21.43), Vector3(2.5, 3.2, 0.12), dark_metal)
-			_mesh_box(Vector3(t, 5.28, side * 21.34), Vector3(2.2, 0.08, 0.08), amber)
-			_mesh_box(Vector3(side * 21.43, 3.5, t), Vector3(0.12, 3.2, 2.5), dark_metal)
-			_mesh_box(Vector3(side * 21.34, 5.28, t), Vector3(0.08, 0.08, 2.2), cyan)
+			_mesh_box(Vector3(t, 3.5, side * 29.43), Vector3(2.5, 3.2, 0.12), dark_metal)
+			_mesh_box(Vector3(t, 5.28, side * 29.34), Vector3(2.2, 0.08, 0.08), amber)
+			_mesh_box(Vector3(side * 29.43, 3.5, t), Vector3(0.12, 3.2, 2.5), dark_metal)
+			_mesh_box(Vector3(side * 29.34, 5.28, t), Vector3(0.08, 0.08, 2.2), cyan)
 
 	# A suspended reactor gantry ties the four walls together.
-	for x in [-16.0, 0.0, 16.0]:
-		_mesh_box(Vector3(x, 5.92, 0), Vector3(0.24, 0.32, 38.0), edge_metal)
-	for z in [-16.0, 0.0, 16.0]:
-		_mesh_box(Vector3(0, 5.92, z), Vector3(38.0, 0.32, 0.24), edge_metal)
+	for x in [-24.0, 0.0, 24.0]:
+		_mesh_box(Vector3(x, 5.92, 0), Vector3(0.24, 0.32, 54.0), edge_metal)
+	for z in [-24.0, 0.0, 24.0]:
+		_mesh_box(Vector3(0, 5.92, z), Vector3(54.0, 0.32, 0.24), edge_metal)
 
 	reactor_root = Node3D.new()
 	reactor_root.name = "SuspendedReactor"
@@ -270,9 +277,9 @@ func _build_arena() -> void:
 	_mesh_torus(Vector3(0, -1.02, 0), 0.62, 0.54, cyan, Vector3(PI / 2.0, 0, 0), reactor_root)
 
 	# Organic growth is concentrated at the perimeter and feeds back into the structure.
-	for i in range(18):
-		var angle := TAU * float(i) / 18.0
-		var radius := randf_range(17.0, 20.8)
+	for i in range(28):
+		var angle := TAU * float(i) / 28.0
+		var radius := randf_range(23.0, 28.2)
 		var point := Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
 		var stalk_height := randf_range(0.8, 2.0)
 		var stalk := _mesh_box(point + Vector3(0, stalk_height * 0.5, 0), Vector3(0.13, stalk_height, 0.13), _mat(Color(0.2, 0.09, 0.07), Color(0.16, 0.018, 0.007)), self)
@@ -296,7 +303,7 @@ func _build_arena() -> void:
 	key_light.shadow_enabled = true
 	add_child(key_light)
 	# Broad neutral fill lights lift the machinery without bleaching its amber/cyan accents.
-	for point in [Vector3(-11.0, 5.45, -11.0), Vector3(11.0, 5.45, -11.0), Vector3(-11.0, 5.45, 11.0), Vector3(11.0, 5.45, 11.0)]:
+	for point in [Vector3(-16.0, 5.45, -16.0), Vector3(16.0, 5.45, -16.0), Vector3(-16.0, 5.45, 16.0), Vector3(16.0, 5.45, 16.0)]:
 		var fill := OmniLight3D.new()
 		fill.position = point
 		fill.light_color = Color(0.78, 0.86, 0.82)
@@ -304,7 +311,7 @@ func _build_arena() -> void:
 		fill.omni_range = 16.0
 		fill.shadow_enabled = false
 		add_child(fill)
-	for point in [Vector3(-15, 4.7, -15), Vector3(15, 4.7, -15), Vector3(-15, 4.7, 15), Vector3(15, 4.7, 15)]:
+	for point in [Vector3(-21, 4.7, -21), Vector3(21, 4.7, -21), Vector3(-21, 4.7, 21), Vector3(21, 4.7, 21)]:
 		var light := OmniLight3D.new()
 		light.position = point
 		light.light_color = Color(0.95, 0.32, 0.16)
@@ -422,26 +429,26 @@ func _start_next_wave() -> void:
 func _random_spawn_point() -> Vector3:
 	var on_upper_level := is_instance_valid(player) and player.global_position.y > 2.7
 	var candidate := Vector3.ZERO
-	for attempt in range(32):
+	for attempt in range(48):
 		if on_upper_level:
 			var side := randi_range(0, 3)
 			var lane := randf_range(-13.0, 13.0)
 			match side:
 				0:
-					candidate = Vector3(lane, 3.85, -18.1)
+					candidate = Vector3(lane, 3.85, -UPPER_WALK_CENTER)
 				1:
-					candidate = Vector3(lane, 3.85, 18.1)
+					candidate = Vector3(lane, 3.85, UPPER_WALK_CENTER)
 				2:
-					candidate = Vector3(-18.1, 3.85, lane * 0.78)
+					candidate = Vector3(-UPPER_WALK_CENTER, 3.85, lane * 0.78)
 				_:
-					candidate = Vector3(18.1, 3.85, lane * 0.78)
+					candidate = Vector3(UPPER_WALK_CENTER, 3.85, lane * 0.78)
 			if absf(candidate.x) > 17.0 and absf(absf(candidate.z) - 6.4) < 1.8:
 				continue
 		else:
 			var angle := randf() * TAU
-			var radius := randf_range(10.8, 13.3)
+			var radius := randf_range(18.0, 24.0)
 			candidate = Vector3(cos(angle) * radius, 0.85, sin(angle) * radius)
-			if absf(absf(candidate.x) - 9.0) < 1.25 and absf(absf(candidate.z) - 9.0) < 1.25:
+			if absf(absf(candidate.x) - 12.0) < 1.25 and absf(absf(candidate.z) - 12.0) < 1.25:
 				continue
 		if not is_instance_valid(player) or candidate.distance_to(player.global_position) > 8.0:
 			return candidate
@@ -483,6 +490,7 @@ func _add_hud_plate(plate_name: String, anchor: int, plate_position: Vector2, pl
 	style.shadow_size = 4
 	plate.add_theme_stylebox_override("panel", style)
 	hud.add_child(plate)
+	hud_plates[plate_name] = plate
 	return plate
 
 func _build_hud() -> void:
@@ -698,14 +706,130 @@ func _build_hud() -> void:
 	weapon_label.add_theme_color_override("font_color", Color(0.82, 0.87, 0.78))
 	hud.add_child(weapon_label)
 
-	var help := Label.new()
-	help.text = "WASD / TOUCH STICK MOVE   MOUSE / SWIPE LOOK   SPACE / TOUCH JUMP   SHIFT / TOUCH DASH   E ECHO   ESC / II PAUSE"
-	help.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	help.position = Vector2(270, -18)
-	help.add_theme_font_size_override("font_size", 12)
-	help.add_theme_color_override("font_color", Color(0.48, 0.56, 0.54))
-	hud.add_child(help)
+	help_label = Label.new()
+	help_label.text = "WASD / TOUCH STICK MOVE   MOUSE / SWIPE LOOK   SPACE / TOUCH JUMP   SHIFT / TOUCH DASH   E ECHO   ESC / II PAUSE"
+	help_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	help_label.position = Vector2(270, -18)
+	help_label.add_theme_font_size_override("font_size", 12)
+	help_label.add_theme_color_override("font_color", Color(0.48, 0.56, 0.54))
+	hud.add_child(help_label)
+	get_viewport().size_changed.connect(_layout_hud)
+	_layout_hud()
 	_build_pause_menu()
+
+func _layout_hud() -> void:
+	if not is_instance_valid(hud):
+		return
+	var mobile := DisplayServer.is_touchscreen_available()
+	var vitality_plate := hud_plates.get("VitalityPlate") as Panel
+	var deflect_plate := hud_plates.get("DeflectPlate") as Panel
+	var resonance_plate := hud_plates.get("ResonancePlate") as Panel
+	if mobile:
+		# Keep the lower corners clear for the virtual stick and action buttons.
+		if is_instance_valid(vitality_plate):
+			vitality_plate.set_anchors_preset(Control.PRESET_TOP_LEFT)
+			vitality_plate.position = Vector2(12, 82)
+			vitality_plate.size = Vector2(224, 48)
+		if is_instance_valid(deflect_plate):
+			deflect_plate.visible = false
+		if is_instance_valid(health_label):
+			health_label.set_anchors_preset(Control.PRESET_TOP_LEFT)
+			health_label.position = Vector2(24, 86)
+			health_label.add_theme_font_size_override("font_size", 13)
+		if is_instance_valid(health_bar):
+			health_bar.set_anchors_preset(Control.PRESET_TOP_LEFT)
+			health_bar.position = Vector2(24, 111)
+			health_bar.size = Vector2(198, 8)
+		if is_instance_valid(parry_label):
+			parry_label.visible = false
+		if is_instance_valid(target_panel):
+			target_panel.position = Vector2(-252, 76)
+			target_panel.size = Vector2(232, 128)
+			target_panel.custom_minimum_size = Vector2(232, 128)
+		if is_instance_valid(target_health_bar):
+			target_health_bar.custom_minimum_size = Vector2(208, 8)
+		if is_instance_valid(afterimage_label):
+			afterimage_label.position = Vector2(-202, 20)
+			afterimage_label.size = Vector2(178, 20)
+			afterimage_label.add_theme_font_size_override("font_size", 11)
+		if is_instance_valid(afterimage_bar):
+			afterimage_bar.position = Vector2(-202, 43)
+			afterimage_bar.size = Vector2(178, 6)
+		if is_instance_valid(weapon_label):
+			weapon_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+			weapon_label.position = Vector2(-90, -84)
+			weapon_label.size = Vector2(180, 18)
+			weapon_label.add_theme_font_size_override("font_size", 9)
+			weapon_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		if is_instance_valid(resonance_plate):
+			resonance_plate.position = Vector2(-112, -58)
+			resonance_plate.size = Vector2(224, 44)
+		if is_instance_valid(resonance_label):
+			resonance_label.position = Vector2(-101, -54)
+			resonance_label.size = Vector2(202, 15)
+			resonance_label.add_theme_font_size_override("font_size", 9)
+		if is_instance_valid(resonance_bar):
+			resonance_bar.position = Vector2(-101, -33)
+			resonance_bar.size = Vector2(202, 7)
+		if is_instance_valid(help_label):
+			help_label.visible = false
+		if is_instance_valid(stats_label):
+			stats_label.add_theme_font_size_override("font_size", 12)
+		if is_instance_valid(wave_label):
+			wave_label.add_theme_font_size_override("font_size", 10)
+	else:
+		if is_instance_valid(vitality_plate):
+			vitality_plate.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+			vitality_plate.position = Vector2(12, -110)
+			vitality_plate.size = Vector2(248, 90)
+		if is_instance_valid(deflect_plate):
+			deflect_plate.visible = true
+		if is_instance_valid(health_label):
+			health_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+			health_label.position = Vector2(24, -86)
+			health_label.add_theme_font_size_override("font_size", 16)
+		if is_instance_valid(health_bar):
+			health_bar.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+			health_bar.position = Vector2(24, -60)
+			health_bar.size = Vector2(220, 12)
+		if is_instance_valid(parry_label):
+			parry_label.visible = true
+		if is_instance_valid(target_panel):
+			target_panel.position = Vector2(-320, 86)
+			target_panel.size = Vector2(300, 128)
+			target_panel.custom_minimum_size = Vector2(300, 128)
+		if is_instance_valid(target_health_bar):
+			target_health_bar.custom_minimum_size = Vector2(260, 8)
+		if is_instance_valid(afterimage_label):
+			afterimage_label.position = Vector2(-270, 22)
+			afterimage_label.size = Vector2(245, 24)
+			afterimage_label.add_theme_font_size_override("font_size", 14)
+		if is_instance_valid(afterimage_bar):
+			afterimage_bar.position = Vector2(-270, 47)
+			afterimage_bar.size = Vector2(245, 7)
+		if is_instance_valid(weapon_label):
+			weapon_label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+			weapon_label.position = Vector2(-350, -94)
+			weapon_label.size = Vector2(330, 24)
+			weapon_label.add_theme_font_size_override("font_size", 12)
+			weapon_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		if is_instance_valid(resonance_plate):
+			resonance_plate.position = Vector2(-198, -87)
+			resonance_plate.size = Vector2(396, 63)
+		if is_instance_valid(resonance_label):
+			resonance_label.position = Vector2(-180, -66)
+			resonance_label.size = Vector2(360, 20)
+			resonance_label.add_theme_font_size_override("font_size", 12)
+		if is_instance_valid(resonance_bar):
+			resonance_bar.position = Vector2(-180, -43)
+			resonance_bar.size = Vector2(360, 10)
+		if is_instance_valid(help_label):
+			help_label.visible = true
+		if is_instance_valid(stats_label):
+			stats_label.add_theme_font_size_override("font_size", 17)
+		if is_instance_valid(wave_label):
+			wave_label.add_theme_font_size_override("font_size", 12)
+
 
 func _build_pause_menu() -> void:
 	pause_layer = CanvasLayer.new()
@@ -802,10 +926,40 @@ func _build_pause_menu() -> void:
 	column.add_child(master_volume_slider)
 
 	var volume_hint := Label.new()
-	volume_hint.text = "ALL SOUND EFFECTS AND AMBIENCE"
+	volume_hint.text = "GLOBAL OUTPUT LEVEL"
 	volume_hint.add_theme_font_size_override("font_size", 9)
 	volume_hint.add_theme_color_override("font_color", Color(0.4, 0.53, 0.5))
 	column.add_child(volume_hint)
+
+	var sfx_title := Label.new()
+	sfx_title.text = "SOUND EFFECTS"
+	sfx_title.add_theme_font_size_override("font_size", 11)
+	sfx_title.add_theme_color_override("font_color", Color(0.7, 0.82, 0.77))
+	column.add_child(sfx_title)
+
+	sfx_volume_slider = HSlider.new()
+	sfx_volume_slider.min_value = 0.0
+	sfx_volume_slider.max_value = 1.0
+	sfx_volume_slider.step = 0.01
+	sfx_volume_slider.custom_minimum_size = Vector2(0, 24)
+	sfx_volume_slider.value = _load_audio_setting("sfx_volume", 0.82)
+	sfx_volume_slider.value_changed.connect(_on_sfx_volume_changed)
+	column.add_child(sfx_volume_slider)
+
+	var ambience_title := Label.new()
+	ambience_title.text = "AMBIENCE / BACKGROUND SCORE"
+	ambience_title.add_theme_font_size_override("font_size", 11)
+	ambience_title.add_theme_color_override("font_color", Color(0.7, 0.82, 0.77))
+	column.add_child(ambience_title)
+
+	ambience_volume_slider = HSlider.new()
+	ambience_volume_slider.min_value = 0.0
+	ambience_volume_slider.max_value = 1.0
+	ambience_volume_slider.step = 0.01
+	ambience_volume_slider.custom_minimum_size = Vector2(0, 24)
+	ambience_volume_slider.value = _load_audio_setting("ambience_volume", 0.78)
+	ambience_volume_slider.value_changed.connect(_on_ambience_volume_changed)
+	column.add_child(ambience_volume_slider)
 
 	var exit_button := Button.new()
 	exit_button.text = "EXIT GAME"
@@ -822,6 +976,8 @@ func _build_pause_menu() -> void:
 
 	pause_layer.visible = false
 	_on_master_volume_changed(master_volume_slider.value)
+	_on_sfx_volume_changed(sfx_volume_slider.value)
+	_on_ambience_volume_changed(ambience_volume_slider.value)
 	get_viewport().size_changed.connect(_layout_pause_menu)
 	_layout_pause_menu()
 
@@ -847,6 +1003,30 @@ func _save_touch_controls_setting(value: bool) -> void:
 	settings.load("user://settings.cfg")
 	settings.set_value("controls", "touch_enabled", value)
 	settings.save("user://settings.cfg")
+
+func _load_audio_setting(key: String, default_value: float) -> float:
+	var settings := ConfigFile.new()
+	if settings.load("user://settings.cfg") != OK:
+		return default_value
+	return clampf(float(settings.get_value("audio", key, default_value)), 0.0, 1.0)
+
+func _save_audio_setting(key: String, value: float) -> void:
+	var settings := ConfigFile.new()
+	settings.load("user://settings.cfg")
+	settings.set_value("audio", key, clampf(value, 0.0, 1.0))
+	settings.save("user://settings.cfg")
+
+func _on_sfx_volume_changed(value: float) -> void:
+	_save_audio_setting("sfx_volume", value)
+	var manager := get_node_or_null("AudioManager")
+	if is_instance_valid(manager) and manager.has_method("set_sfx_volume"):
+		manager.call("set_sfx_volume", value)
+
+func _on_ambience_volume_changed(value: float) -> void:
+	_save_audio_setting("ambience_volume", value)
+	var manager := get_node_or_null("AudioManager")
+	if is_instance_valid(manager) and manager.has_method("set_ambience_volume"):
+		manager.call("set_ambience_volume", value)
 
 func _on_touch_controls_toggled(value: bool) -> void:
 	touch_controls_enabled = value
@@ -900,9 +1080,16 @@ func _update_hud(delta: float) -> void:
 	var health_ratio := clampf(float(health) / 100.0, 0.0, 1.0)
 
 	var current_level := 2 if player.global_position.y > 2.7 else 1
-	stats_label.text = "HOSTILES %02d     ELIMINATIONS %04d     LEVEL %02d" % [enemies.size(), kills, current_level]
-	wave_label.text = "SECTOR 01   /   INCURSION %02d" % wave if wave_active else "SECTOR CLEAR   /   NEXT INCURSION IN %.1f" % maxf(0.0, intermission_timer)
-	weapon_label.text = "%02d  /  %s   [1-4 / WHEEL]" % [int(player.get("weapon_index")) + 1, str(player.call("get_weapon_name"))]
+	if DisplayServer.is_touchscreen_available():
+		stats_label.text = "HOSTILES %02d   /   KILLS %04d   /   LV %02d" % [enemies.size(), kills, current_level]
+		wave_label.text = "INCURSION %02d" % wave if wave_active else "SECTOR CLEAR  /  %.1f S" % maxf(0.0, intermission_timer)
+	else:
+		stats_label.text = "HOSTILES %02d     ELIMINATIONS %04d     LEVEL %02d" % [enemies.size(), kills, current_level]
+		wave_label.text = "SECTOR 01   /   INCURSION %02d" % wave if wave_active else "SECTOR CLEAR   /   NEXT INCURSION IN %.1f" % maxf(0.0, intermission_timer)
+	if DisplayServer.is_touchscreen_available():
+		weapon_label.text = "%02d  /  %s" % [int(player.get("weapon_index")) + 1, str(player.call("get_weapon_name"))]
+	else:
+		weapon_label.text = "%02d  /  %s   [1-4 / WHEEL]" % [int(player.get("weapon_index")) + 1, str(player.call("get_weapon_name"))]
 
 	health_label.text = "VITAL   %03d / 100" % health
 	health_bar.value = health
@@ -939,7 +1126,10 @@ func _update_hud(delta: float) -> void:
 		target_health_bar.max_value = maxf(target_max_health, 1.0)
 		target_health_bar.value = target_health
 		target_health_fill_style.bg_color = Color(0.94, 0.72, 0.16) if target_health_ratio(target_health, target_max_health) < 0.3 else Color(0.86, 0.25, 0.11)
-		target_status_label.text = "ATTACK TELEGRAPH  /  DEFLECT" if target_warning else "HOSTILE SIGNATURE  /  TRACKING"
+		if DisplayServer.is_touchscreen_available():
+			target_status_label.text = "WARNING" if target_warning else "TRACKING"
+		else:
+			target_status_label.text = "ATTACK TELEGRAPH  /  DEFLECT" if target_warning else "HOSTILE SIGNATURE  /  TRACKING"
 		target_status_label.add_theme_color_override("font_color", Color(1.0, 0.66, 0.22) if target_warning else Color(0.58, 0.68, 0.65))
 		target_range_label.text = "RANGE  %.1f M" % target_distance
 	else:

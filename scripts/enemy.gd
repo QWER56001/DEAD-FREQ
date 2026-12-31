@@ -35,6 +35,13 @@ var attack_range := 2.45
 var windup_duration := 0.48
 var hit_sound_timer := 0.0
 var core_normal_emission := Color(1.0, 0.045, 0.008)
+var route_target_level := -1
+var route_ramp_side := 1.0
+
+const FLOOR_SPLIT_Y := 2.7
+const RING_CENTER := 22.1
+const RING_SIDE_LENGTH := 44.2
+const RING_LENGTH := 176.8
 
 func configure_for_wave(wave: int, enemy_variant: int = 0) -> void:
 	var pressure := maxi(0, wave - 1)
@@ -381,6 +388,8 @@ func _physics_process(delta: float) -> void:
 
 	var offset := target.global_position - global_position
 	var distance := offset.length()
+	var navigation_point := _navigation_point(target.global_position)
+	var navigation_offset := navigation_point - global_position
 
 	if target.is_in_group("echo_decoy"):
 		attack_warning = false
@@ -392,7 +401,7 @@ func _physics_process(delta: float) -> void:
 			velocity.z = 0.0
 		else:
 			attack_state = AttackState.CHASE
-			_chase_target(offset, delta)
+			_chase_target(navigation_offset, delta, target)
 	elif stagger_timer > 0.0:
 		stagger_timer = maxf(0.0, stagger_timer - delta)
 		attack_warning = false
@@ -418,7 +427,7 @@ func _physics_process(delta: float) -> void:
 		if recovery_timer <= 0.0:
 			attack_state = AttackState.CHASE
 			_set_core_normal()
-	elif distance <= attack_range and attack_cooldown <= 0.0:
+	elif distance <= attack_range and attack_cooldown <= 0.0 and _has_line_of_sight_to(target):
 		attack_state = AttackState.WINDUP
 		attack_warning = true
 		windup_timer = windup_duration
@@ -426,7 +435,7 @@ func _physics_process(delta: float) -> void:
 		_play_sfx("enemy_windup")
 	else:
 		attack_warning = false
-		_chase_target(offset, delta)
+		_chase_target(navigation_offset, delta, target)
 
 	if is_instance_valid(attack_ring):
 		attack_ring.visible = attack_warning
@@ -438,15 +447,166 @@ func _physics_process(delta: float) -> void:
 	velocity.y -= 20.0 * delta
 	move_and_slide()
 
-func _chase_target(offset: Vector3, delta: float) -> void:
-	if offset.length() <= 0.001:
+func _navigation_point(target_position: Vector3) -> Vector3:
+	var target_level := 2 if target_position.y > FLOOR_SPLIT_Y else 1
+	var current_level := 2 if global_position.y > FLOOR_SPLIT_Y else 1
+	var on_ramp := absf(global_position.x) < 3.2 and absf(global_position.z) > 5.2 and absf(global_position.z) < 15.2
+	var ramp_side := 1.0 if global_position.z >= 0.0 else -1.0
+	var lower_base := Vector3(0.0, 0.85, ramp_side * 5.8)
+	var upper_top := Vector3(0.0, 3.85, ramp_side * 14.45)
+
+	# Finish traversing the ramp even when the actor crosses the floor-height threshold mid-slope.
+	if on_ramp:
+		if target_level == 2 and global_position.y < 3.15:
+			return upper_top
+		if target_level == 1 and global_position.y > 1.35:
+			return lower_base
+		route_target_level = -1
+		if target_level == 2:
+			return _upper_ring_waypoint(target_position)
+		return target_position
+
+	if current_level == target_level:
+		route_target_level = -1
+		if current_level == 2:
+			return _upper_ring_waypoint(target_position)
+		return target_position
+
+	if route_target_level != target_level:
+		route_target_level = target_level
+		route_ramp_side = _choose_ramp_side(target_position, current_level)
+		lower_base = Vector3(0.0, 0.85, route_ramp_side * 5.8)
+		upper_top = Vector3(0.0, 3.85, route_ramp_side * 14.45)
+
+	if current_level == 1:
+		if _horizontal_distance(global_position, lower_base) > 1.6:
+			return lower_base
+		return upper_top
+
+	# The upper floor is a ring around an open atrium. Follow its perimeter to the ramp,
+	# rather than steering diagonally through the empty centre.
+	return _upper_ring_waypoint(upper_top)
+
+func _choose_ramp_side(target_position: Vector3, current_level: int) -> float:
+	var positive_base := Vector3(0.0, 0.85, 5.8)
+	var negative_base := Vector3(0.0, 0.85, -5.8)
+	var positive_top := Vector3(0.0, 3.85, 14.45)
+	var negative_top := Vector3(0.0, 3.85, -14.45)
+	var positive_cost := 0.0
+	var negative_cost := 0.0
+	if current_level == 1:
+		positive_cost = _horizontal_distance(global_position, positive_base) + _horizontal_distance(target_position, positive_top)
+		negative_cost = _horizontal_distance(global_position, negative_base) + _horizontal_distance(target_position, negative_top)
+	else:
+		positive_cost = _upper_ring_distance(positive_top) + _horizontal_distance(target_position, positive_base)
+		negative_cost = _upper_ring_distance(negative_top) + _horizontal_distance(target_position, negative_base)
+	if is_equal_approx(positive_cost, negative_cost):
+		return 1.0 if target_position.z >= global_position.z else -1.0
+	return 1.0 if positive_cost < negative_cost else -1.0
+
+func _horizontal_distance(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x, a.z).distance_to(Vector2(b.x, b.z))
+
+func _upper_ring_distance(target_position: Vector3) -> float:
+	var current_s := _upper_ring_coordinate(global_position)
+	var target_s := _upper_ring_coordinate(target_position)
+	var clockwise_distance := fposmod(target_s - current_s, RING_LENGTH)
+	return minf(clockwise_distance, RING_LENGTH - clockwise_distance)
+
+func _upper_ring_waypoint(target_position: Vector3) -> Vector3:
+	var current_s := _upper_ring_coordinate(global_position)
+	var target_s := _upper_ring_coordinate(target_position)
+	var clockwise_distance := fposmod(target_s - current_s, RING_LENGTH)
+	if clockwise_distance < 0.8 or RING_LENGTH - clockwise_distance < 0.8:
+		return target_position
+
+	var clockwise := clockwise_distance <= RING_LENGTH * 0.5
+	var path_distance := clockwise_distance if clockwise else RING_LENGTH - clockwise_distance
+	var segment_index := floori(current_s / RING_SIDE_LENGTH)
+	var boundary_s := float(segment_index + 1) * RING_SIDE_LENGTH if clockwise else float(segment_index) * RING_SIDE_LENGTH
+	var distance_to_boundary := fposmod(boundary_s - current_s, RING_LENGTH) if clockwise else fposmod(current_s - boundary_s, RING_LENGTH)
+	# If already at a corner, advance to the next one so the waypoint cannot cause jitter.
+	if distance_to_boundary < 1.4:
+		boundary_s = fposmod(boundary_s + (RING_SIDE_LENGTH if clockwise else -RING_SIDE_LENGTH), RING_LENGTH)
+		distance_to_boundary += RING_SIDE_LENGTH
+	if distance_to_boundary < path_distance - 1.2:
+		return _upper_ring_point(boundary_s)
+	return target_position
+
+func _upper_ring_coordinate(position: Vector3) -> float:
+	var x := clampf(position.x, -RING_CENTER, RING_CENTER)
+	var z := clampf(position.z, -RING_CENTER, RING_CENTER)
+	if absf(z) >= absf(x):
+		if z >= 0.0:
+			return x + RING_CENTER
+		return RING_SIDE_LENGTH * 2.0 + RING_CENTER - x
+	if x >= 0.0:
+		return RING_SIDE_LENGTH + RING_CENTER - z
+	return RING_SIDE_LENGTH * 3.0 + z + RING_CENTER
+
+func _upper_ring_point(coordinate: float) -> Vector3:
+	var s := fposmod(coordinate, RING_LENGTH)
+	if s < RING_SIDE_LENGTH:
+		return Vector3(-RING_CENTER + s, 3.85, RING_CENTER)
+	if s < RING_SIDE_LENGTH * 2.0:
+		return Vector3(RING_CENTER, 3.85, RING_CENTER - (s - RING_SIDE_LENGTH))
+	if s < RING_SIDE_LENGTH * 3.0:
+		return Vector3(RING_CENTER - (s - RING_SIDE_LENGTH * 2.0), 3.85, -RING_CENTER)
+	return Vector3(-RING_CENTER, 3.85, -RING_CENTER + (s - RING_SIDE_LENGTH * 3.0))
+
+func _has_line_of_sight_to(target: Node3D) -> bool:
+	var ray_start := global_position + Vector3.UP * 0.72
+	var ray_end := target.global_position + Vector3.UP * 0.72
+	var exclusions: Array[RID] = [get_rid()]
+	if target is CollisionObject3D:
+		exclusions.append((target as CollisionObject3D).get_rid())
+	var query := PhysicsRayQueryParameters3D.create(ray_start, ray_end)
+	query.exclude = exclusions
+	query.collision_mask = collision_mask
+	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+func _avoid_obstacles(desired: Vector3, target: Node3D) -> Vector3:
+	var space_state := get_world_3d().direct_space_state
+	var ray_origin := global_position + Vector3.UP * 0.82
+	var exclusions: Array[RID] = [get_rid()]
+	if target is CollisionObject3D:
+		exclusions.append((target as CollisionObject3D).get_rid())
+	var probe_angles: Array[float] = [0.0, -0.42, 0.42, -0.82, 0.82, -1.18, 1.18, -1.52, 1.52]
+	var best_direction := desired
+	var best_score := -INF
+	var probe_length := 3.8
+	for angle in probe_angles:
+		var candidate := desired.rotated(Vector3.UP, angle).normalized()
+		var query := PhysicsRayQueryParameters3D.create(ray_origin, ray_origin + candidate * probe_length)
+		query.exclude = exclusions
+		query.collision_mask = collision_mask
+		var hit := space_state.intersect_ray(query)
+		var clearance := probe_length
+		if not hit.is_empty():
+			clearance = ray_origin.distance_to(hit["position"])
+		var alignment := candidate.dot(desired)
+		var clearance_score := clampf(clearance / probe_length, 0.0, 1.0)
+		var score := alignment * 1.8 + clearance_score * 1.8
+		if clearance < 0.95:
+			score -= 1.0
+		if score > best_score:
+			best_score = score
+			best_direction = candidate
+	return best_direction
+
+func _chase_target(offset: Vector3, delta: float, target: Node3D) -> void:
+	var direction := Vector3(offset.x, 0.0, offset.z)
+	if direction.length() <= 0.001:
+		velocity.x = move_toward(velocity.x, 0.0, 18.0 * delta)
+		velocity.z = move_toward(velocity.z, 0.0, 18.0 * delta)
 		return
-	var direction := offset.normalized()
+	direction = direction.normalized()
+	direction = _avoid_obstacles(direction, target)
 	if variant_id == 1:
 		var lateral := Vector3(-direction.z, 0.0, direction.x)
-		direction = (direction + lateral * sin(anim_time * 4.8) * 0.28).normalized()
-	velocity.x = move_toward(velocity.x, direction.x * move_speed, 18.0 * delta)
-	velocity.z = move_toward(velocity.z, direction.z * move_speed, 18.0 * delta)
+		direction = (direction + lateral * sin(anim_time * 4.8) * 0.18).normalized()
+	velocity.x = move_toward(velocity.x, direction.x * move_speed, 22.0 * delta)
+	velocity.z = move_toward(velocity.z, direction.z * move_speed, 22.0 * delta)
 	look_at(Vector3(global_position.x + direction.x, global_position.y, global_position.z + direction.z), Vector3.UP)
 
 func _perform_attack() -> void:
