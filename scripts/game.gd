@@ -8,6 +8,7 @@ var wave_label: Label
 var afterimage_label: Label
 var target_panel: PanelContainer
 var target_label: Label
+var target_lock_label: Label
 var target_health_label: Label
 var target_status_label: Label
 var target_range_label: Label
@@ -432,8 +433,8 @@ func _build_hud() -> void:
 	target_header_label.add_theme_font_size_override("font_size", 10)
 	target_header_label.add_theme_color_override("font_color", Color(0.28, 0.82, 0.75))
 	target_header.add_child(target_header_label)
-	var target_lock_label := Label.new()
-	target_lock_label.text = "LOCKED"
+	target_lock_label = Label.new()
+	target_lock_label.text = "NO LINK"
 	target_lock_label.add_theme_font_size_override("font_size", 10)
 	target_lock_label.add_theme_color_override("font_color", Color(0.82, 0.36, 0.2))
 	target_header.add_child(target_lock_label)
@@ -588,6 +589,8 @@ func _update_hud(delta: float) -> void:
 	target_panel.modulate.a = move_toward(target_panel.modulate.a, 1.0 if aiming else 0.0, delta * 8.0)
 	target_panel.visible = target_panel.modulate.a > 0.01 or aiming
 	if aiming:
+		target_lock_label.text = "WARNING" if target_warning else "LOCKED"
+		target_lock_label.add_theme_color_override("font_color", Color(1.0, 0.66, 0.22) if target_warning else Color(0.28, 0.82, 0.75))
 		target_health_label.text = "CORE INTEGRITY  /  %03d : %03d" % [roundi(target_health), roundi(target_max_health)]
 		target_health_bar.max_value = maxf(target_max_health, 1.0)
 		target_health_bar.value = target_health
@@ -596,6 +599,7 @@ func _update_hud(delta: float) -> void:
 		target_status_label.add_theme_color_override("font_color", Color(1.0, 0.66, 0.22) if target_warning else Color(0.58, 0.68, 0.65))
 		target_range_label.text = "RANGE  %.1f M" % target_distance
 	else:
+		target_lock_label.text = "NO LINK"
 		target_status_label.text = "NO SIGNAL"
 	var hit_confirm := float(player.get("hit_confirm_timer"))
 
