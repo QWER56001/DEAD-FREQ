@@ -51,8 +51,9 @@ var coil_material: StandardMaterial3D
 var parry_ring: MeshInstance3D
 var parry_ring_material: StandardMaterial3D
 var weapon_models: Array[Node3D] = []
-var weapon_names: Array[String] = ["RESONANCE CARBINE", "BREACH SCATTERGUN", "PULSE LANCE"]
+var weapon_names: Array[String] = ["RESONANCE CARBINE", "BREACH SCATTERGUN", "PULSE LANCE", "GRAVITY MAUL"]
 var weapon_index := 0
+var aim_target_name := "UNKNOWN"
 
 func _ready() -> void:
 	var collision := CollisionShape3D.new()
@@ -136,6 +137,7 @@ func _build_weapon() -> void:
 	_build_carbine(_new_weapon_model("ResonanceCarbine"))
 	_build_scattergun(_new_weapon_model("BreachScattergun"))
 	_build_lance(_new_weapon_model("PulseLance"))
+	_build_maul(_new_weapon_model("GravityMaul"))
 	_select_weapon(0, false)
 
 func _build_carbine(model: Node3D) -> void:
@@ -213,6 +215,25 @@ func _build_lance(model: Node3D) -> void:
 	_weapon_box(model, Vector3(0.25, 0.045, 0.09), Vector3(0, 0.12, -0.2), ceramic)
 	_weapon_sphere(model, 0.048, Vector3(0, 0.18, -0.2), cyan, 6, 3)
 
+func _build_maul(model: Node3D) -> void:
+	var dark := _material(Color(0.025, 0.032, 0.036))
+	var forged := _material(Color(0.34, 0.37, 0.34))
+	var edge := _material(Color(0.59, 0.62, 0.52))
+	var grip := _material(Color(0.075, 0.055, 0.045))
+	var energy := _material(Color(0.12, 0.62, 0.57), Color(0.08, 1.0, 0.82))
+	_weapon_cylinder(model, 0.92, 0.065, Vector3(0, -0.08, 0.1), grip, Vector3(0, 0, PI / 2.0), 7)
+	_weapon_cylinder(model, 0.32, 0.105, Vector3(0, -0.04, 0.38), dark, Vector3(0, 0, PI / 2.0), 7)
+	_weapon_box(model, Vector3(0.52, 0.29, 0.28), Vector3(0, 0.02, -0.46), dark)
+	_weapon_box(model, Vector3(0.62, 0.12, 0.34), Vector3(0, 0.19, -0.46), forged)
+	_weapon_box(model, Vector3(0.7, 0.055, 0.31), Vector3(0, -0.15, -0.46), edge)
+	for side in [-1.0, 1.0]:
+		_weapon_box(model, Vector3(0.2, 0.38, 0.3), Vector3(side * 0.31, 0.015, -0.46), forged, Vector3(0, 0, side * -0.18))
+		_weapon_cylinder(model, 0.3, 0.045, Vector3(side * 0.19, 0.015, -0.46), energy, Vector3(0, 0, PI / 2.0), 6)
+		_weapon_box(model, Vector3(0.055, 0.22, 0.26), Vector3(side * 0.46, 0.0, -0.46), edge)
+	_weapon_box(model, Vector3(0.1, 0.34, 0.18), Vector3(0, 0.025, -0.7), dark)
+	_weapon_sphere(model, 0.085, Vector3(0, 0.025, -0.78), energy, 6, 3)
+	_weapon_ring(model, 0.11, 0.15, Vector3(0, 0.025, -0.78), energy)
+
 func _select_weapon(index: int, animate: bool = true) -> void:
 	if index < 0 or index >= weapon_models.size():
 		return
@@ -287,6 +308,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_select_weapon(1)
 			KEY_3:
 				_select_weapon(2)
+			KEY_4:
+				_select_weapon(3)
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			shoot()
@@ -420,6 +443,8 @@ func shoot() -> void:
 			_shoot_scattergun()
 		2:
 			_shoot_lance()
+		3:
+			_shoot_maul()
 
 func _shoot_carbine() -> void:
 	if fire_cooldown > 0.0:
