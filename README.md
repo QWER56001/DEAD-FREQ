@@ -19,6 +19,7 @@ A retro-CGI biomechanical arena FPS prototype built for Godot 4.8.
   - Sentinel — balanced hovering pursuer
   - Skitter — fast, weaving six-limbed attacker
   - Bulwark — slow armored heavy with a powerful telegraphed strike
+- Enemies navigate between both floors using the nearest connecting ramp; upper-floor pursuit follows the balcony perimeter instead of cutting across the open atrium
 - Procedural biomechanical surface shader with mottling, pits and vein-like fibers
 - Enemy hit, attack and defeat effects with sound cues
 - Round-based incursions with a short intermission and escalating pressure
