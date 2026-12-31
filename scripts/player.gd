@@ -168,6 +168,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		activate_afterimage()
 	if event.is_action_pressed("parry"):
 		begin_parry()
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+		begin_parry()
 
 func _physics_process(delta: float) -> void:
 	record_elapsed += delta
