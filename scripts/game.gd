@@ -6,6 +6,7 @@ var enemies: Array[Node3D] = []
 var stats_label: Label
 var wave_label: Label
 var afterimage_label: Label
+var target_label: Label
 var resonance_label: Label
 var resonance_bar: ProgressBar
 var resonance_fill_style: StyleBoxFlat
@@ -248,6 +249,15 @@ func _build_hud() -> void:
 	afterimage_label.add_theme_color_override("font_color", Color(0.36, 0.86, 0.82))
 	hud.add_child(afterimage_label)
 
+	target_label = Label.new()
+	target_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	target_label.position = Vector2(-270, 66)
+	target_label.size = Vector2(245, 20)
+	target_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	target_label.add_theme_font_size_override("font_size", 12)
+	target_label.add_theme_color_override("font_color", Color(0.84, 0.9, 0.82))
+	hud.add_child(target_label)
+
 	afterimage_bar = ProgressBar.new()
 	afterimage_bar.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	afterimage_bar.position = Vector2(-270, 47)
@@ -338,6 +348,12 @@ func _update_hud() -> void:
 	afterimage_bar.value = 8.5 - cooldown
 
 	var aiming := bool(player.get("aiming_at_enemy"))
+	var target_health := float(player.get("aim_target_health"))
+	var target_max_health := float(player.get("aim_target_max_health"))
+	if aiming:
+		target_label.text = "SENTINEL   %03d / %03d" % [roundi(target_health), roundi(target_max_health)]
+	else:
+		target_label.text = ""
 	var hit_confirm := float(player.get("hit_confirm_timer"))
 	crosshair.text = "x" if hit_confirm > 0.0 else "+"
 	if hit_confirm > 0.0:
