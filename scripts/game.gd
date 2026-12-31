@@ -126,6 +126,17 @@ func _build_upper_deck(deck_material: Material, trim_material: Material, dark_ma
 			_ramp_box(Vector3(edge * 3.28, ramp_center_y + 0.28, ramp_z), Vector3(0.18, 0.72, ramp_length), Vector3(ramp_rotation, 0, 0), dark_material)
 			_ramp_box(Vector3(edge * 3.28, ramp_center_y + 0.64, ramp_z), Vector3(0.24, 0.09, ramp_length), Vector3(ramp_rotation, 0, 0), trim_material)
 		_mesh_box(Vector3(0, deck_top + 0.045, side * 18.1), Vector3(6.2, 0.07, 0.22), amber_material)
+	# Practical lights make the elevated walkways readable from below and above.
+	for point in [Vector3(-18.0, 5.25, 0), Vector3(18.0, 5.25, 0), Vector3(0, 5.25, -18.0), Vector3(0, 5.25, 18.0)]:
+		var upper_light := OmniLight3D.new()
+		upper_light.position = point
+		upper_light.light_color = Color(0.58, 0.82, 0.76)
+		upper_light.light_energy = 0.95
+		upper_light.omni_range = 8.5
+		upper_light.shadow_enabled = false
+		add_child(upper_light)
+	_mesh_box(Vector3(0, 5.78, -18.1), Vector3(18.0, 0.08, 0.1), cyan_material)
+	_mesh_box(Vector3(0, 5.78, 18.1), Vector3(18.0, 0.08, 0.1), cyan_material)
 	# Upper service cabinets and low cover break up long sight lines without blocking the route.
 	for side in [-1.0, 1.0]:
 		for z in [-6.4, 6.4]:
@@ -417,13 +428,13 @@ func _random_spawn_point() -> Vector3:
 			var lane := randf_range(-13.0, 13.0)
 			match side:
 				0:
-					candidate = Vector3(lane, 4.35, -18.1)
+					candidate = Vector3(lane, 4.4, -18.1)
 				1:
-					candidate = Vector3(lane, 4.35, 18.1)
+					candidate = Vector3(lane, 4.4, 18.1)
 				2:
-					candidate = Vector3(-18.1, 4.35, lane * 0.78)
+					candidate = Vector3(-18.1, 4.4, lane * 0.78)
 				_:
-					candidate = Vector3(18.1, 4.35, lane * 0.78)
+					candidate = Vector3(18.1, 4.4, lane * 0.78)
 		else:
 			var angle := randf() * TAU
 			var radius := randf_range(10.8, 13.3)
@@ -686,7 +697,7 @@ func _build_hud() -> void:
 	hud.add_child(weapon_label)
 
 	var help := Label.new()
-	help.text = "WASD MOVE   SPACE JUMP   SHIFT DASH   LMB FIRE   1-4 / WHEEL SWAP   RMB / F DEFLECT   E ECHO   ESC PAUSE"
+	help.text = "WASD / TOUCH STICK MOVE   MOUSE / SWIPE LOOK   SPACE / TOUCH JUMP   SHIFT / TOUCH DASH   E ECHO   ESC / II PAUSE"
 	help.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	help.position = Vector2(270, -18)
 	help.add_theme_font_size_override("font_size", 12)
@@ -725,9 +736,15 @@ func _build_pause_menu() -> void:
 	pause_panel.add_theme_stylebox_override("panel", panel_style)
 	pause_layer.add_child(pause_panel)
 
+	var pause_scroll := ScrollContainer.new()
+	pause_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pause_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pause_panel.add_child(pause_scroll)
+
 	var column := VBoxContainer.new()
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.add_theme_constant_override("separation", 13)
-	pause_panel.add_child(column)
+	pause_scroll.add_child(column)
 
 	var title := Label.new()
 	title.text = "SYSTEM PAUSED"
@@ -810,8 +827,8 @@ func _layout_pause_menu() -> void:
 	if not is_instance_valid(pause_panel):
 		return
 	var viewport_size := get_viewport().get_visible_rect().size
-	var panel_width := minf(440.0, maxf(280.0, viewport_size.x - 24.0))
-	var panel_height := minf(530.0, maxf(300.0, viewport_size.y - 20.0))
+	var panel_width := minf(440.0, maxf(220.0, viewport_size.x - 24.0))
+	var panel_height := minf(530.0, maxf(240.0, viewport_size.y - 20.0))
 	pause_panel.position = Vector2(-panel_width * 0.5, -panel_height * 0.5)
 	pause_panel.size = Vector2(panel_width, panel_height)
 	pause_panel.custom_minimum_size = pause_panel.size
@@ -848,7 +865,7 @@ func _resume_game() -> void:
 	is_paused = false
 	get_tree().paused = false
 	pause_layer.visible = false
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if DisplayServer.is_touchscreen_available() else Input.MOUSE_MODE_CAPTURED
 
 func _restart_run() -> void:
 	is_paused = false
