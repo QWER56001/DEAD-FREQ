@@ -37,6 +37,8 @@ var hit_sound_timer := 0.0
 var core_normal_emission := Color(1.0, 0.045, 0.008)
 var route_target_level := -1
 var route_ramp_side := 1.0
+var stuck_timer := 0.0
+var avoidance_bias := -1.0
 
 const FLOOR_SPLIT_Y := 2.7
 const RING_CENTER := 22.1
@@ -444,8 +446,21 @@ func _physics_process(delta: float) -> void:
 			var ring_scale := 0.62 + windup_progress * 0.38
 			attack_ring.scale = Vector3.ONE * ring_scale
 
+	var chase_position_before_move := global_position
+	var commanded_horizontal_speed := Vector2(velocity.x, velocity.z).length()
 	velocity.y -= 20.0 * delta
 	move_and_slide()
+	_update_stuck_recovery(chase_position_before_move, commanded_horizontal_speed, delta)
+
+func _update_stuck_recovery(previous_position: Vector3, commanded_speed: float, delta: float) -> void:
+	var moved := Vector2(global_position.x - previous_position.x, global_position.z - previous_position.z).length()
+	if attack_state == AttackState.CHASE and commanded_speed > 1.0 and moved < delta * 0.38:
+		stuck_timer += delta
+	else:
+		stuck_timer = maxf(0.0, stuck_timer - delta * 2.0)
+	if stuck_timer >= 0.42:
+		avoidance_bias *= -1.0
+		stuck_timer = 0.0
 
 func _navigation_point(target_position: Vector3) -> Vector3:
 	var target_level := 2 if target_position.y > FLOOR_SPLIT_Y else 1
@@ -555,8 +570,8 @@ func _upper_ring_point(coordinate: float) -> Vector3:
 	return Vector3(-RING_CENTER, 3.85, -RING_CENTER + (s - RING_SIDE_LENGTH * 3.0))
 
 func _has_line_of_sight_to(target: Node3D) -> bool:
-	var ray_start := global_position + Vector3.UP * 0.72
-	var ray_end := target.global_position + Vector3.UP * 0.72
+	var ray_start := global_position + Vector3.UP * 0.6
+	var ray_end := target.global_position + Vector3.UP * 0.6
 	var exclusions: Array[RID] = [get_rid()]
 	if target is CollisionObject3D:
 		exclusions.append((target as CollisionObject3D).get_rid())
@@ -567,10 +582,13 @@ func _has_line_of_sight_to(target: Node3D) -> bool:
 
 func _avoid_obstacles(desired: Vector3, target: Node3D) -> Vector3:
 	var space_state := get_world_3d().direct_space_state
-	var ray_origin := global_position + Vector3.UP * 0.82
+	var ray_origin := global_position + Vector3.UP * 0.48
 	var exclusions: Array[RID] = [get_rid()]
 	if target is CollisionObject3D:
 		exclusions.append((target as CollisionObject3D).get_rid())
+	for ramp_body in get_tree().get_nodes_in_group("navigation_ramp"):
+		if ramp_body is CollisionObject3D:
+			exclusions.append((ramp_body as CollisionObject3D).get_rid())
 	var probe_angles: Array[float] = [0.0, -0.42, 0.42, -0.82, 0.82, -1.18, 1.18, -1.52, 1.52]
 	var best_direction := desired
 	var best_score := -INF
@@ -586,7 +604,8 @@ func _avoid_obstacles(desired: Vector3, target: Node3D) -> Vector3:
 			clearance = ray_origin.distance_to(hit["position"])
 		var alignment := candidate.dot(desired)
 		var clearance_score := clampf(clearance / probe_length, 0.0, 1.0)
-		var score := alignment * 1.8 + clearance_score * 1.8
+		var side_bonus := 0.1 if not is_zero_approx(angle) and signf(angle) == avoidance_bias else 0.0
+		var score := alignment * 1.8 + clearance_score * 1.8 + side_bonus
 		if clearance < 0.95:
 			score -= 1.0
 		if score > best_score:
@@ -601,10 +620,10 @@ func _chase_target(offset: Vector3, delta: float, target: Node3D) -> void:
 		velocity.z = move_toward(velocity.z, 0.0, 18.0 * delta)
 		return
 	direction = direction.normalized()
-	direction = _avoid_obstacles(direction, target)
 	if variant_id == 1:
 		var lateral := Vector3(-direction.z, 0.0, direction.x)
 		direction = (direction + lateral * sin(anim_time * 4.8) * 0.18).normalized()
+	direction = _avoid_obstacles(direction, target)
 	velocity.x = move_toward(velocity.x, direction.x * move_speed, 22.0 * delta)
 	velocity.z = move_toward(velocity.z, direction.z * move_speed, 22.0 * delta)
 	look_at(Vector3(global_position.x + direction.x, global_position.y, global_position.z + direction.z), Vector3.UP)
