@@ -570,8 +570,8 @@ func _upper_ring_point(coordinate: float) -> Vector3:
 	return Vector3(-RING_CENTER, 3.85, -RING_CENTER + (s - RING_SIDE_LENGTH * 3.0))
 
 func _has_line_of_sight_to(target: Node3D) -> bool:
-	var ray_start := global_position + Vector3.UP * 0.72
-	var ray_end := target.global_position + Vector3.UP * 0.72
+	var ray_start := global_position + Vector3.UP * 0.6
+	var ray_end := target.global_position + Vector3.UP * 0.6
 	var exclusions: Array[RID] = [get_rid()]
 	if target is CollisionObject3D:
 		exclusions.append((target as CollisionObject3D).get_rid())
@@ -582,7 +582,7 @@ func _has_line_of_sight_to(target: Node3D) -> bool:
 
 func _avoid_obstacles(desired: Vector3, target: Node3D) -> Vector3:
 	var space_state := get_world_3d().direct_space_state
-	var ray_origin := global_position + Vector3.UP * 0.82
+	var ray_origin := global_position + Vector3.UP * 0.48
 	var exclusions: Array[RID] = [get_rid()]
 	if target is CollisionObject3D:
 		exclusions.append((target as CollisionObject3D).get_rid())
