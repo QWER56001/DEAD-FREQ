@@ -341,6 +341,7 @@ func _physics_process(delta: float) -> void:
 		velocity.x = direction.x * 23.0
 		velocity.z = direction.z * 23.0
 		_add_resonance(5.0)
+		_play_sfx("dash")
 
 	if dash_timer > 0.0:
 		dash_timer = maxf(0.0, dash_timer - delta)
@@ -724,6 +725,7 @@ func activate_afterimage() -> void:
 	ghost = _create_echo_decoy()
 	get_tree().current_scene.add_child(ghost)
 	_update_ghost(0.0)
+	_play_sfx("echo")
 
 func _create_echo_decoy() -> Node3D:
 	var echo := Node3D.new()
