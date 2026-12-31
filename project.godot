@@ -46,6 +46,10 @@ afterimage={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":69)]
 }
+parry={
+"deadzone": 0.2,
+"events": [Object(InputEventMouseButton,"button_index":2), Object(InputEventKey,"physical_keycode":70)]
+}
 ui_cancel={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":4194305)]
