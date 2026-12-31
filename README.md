@@ -24,10 +24,12 @@ A retro-CGI biomechanical arena FPS prototype built for Godot 4.8.
 - Round-based incursions with a short intermission and escalating pressure
 - Target scan identifies hostile archetypes and shows core integrity, range and attack warning
 - Retro instrument HUD with vitality, Resonance, Echo and Deflect readouts
-- Brighter enclosed Reactor Bay, now 44 × 44 units, with solid perimeter walls, reactor gantry, floor inlays, recessed wall panels and mixed practical lighting
+- Enclosed two-storey Reactor Bay, 44 × 44 units, with an upper service-ring balcony, open central atrium, two broad connecting ramps, solid perimeter walls, reactor gantry, floor inlays and mixed practical lighting
 - Retro post-processing: low-resolution color quantization, dithering, scanlines and restrained vignette
 - Procedural weapon, dash, Echo, deflect, impact and reactor ambience audio; enemy warning and defeat sounds are spatialized in 3D
-- Pause menu with Resume, Restart, Exit and master-volume slider
+- Pause menu with Resume, Restart, Exit, master-volume slider and persistent virtual-control toggle
+- Adaptive mobile touch layer: left virtual joystick, right-side drag camera look, jump, dash and Echo buttons, plus a pause shortcut
+- Touch controls auto-enable on touch-capable devices and can be toggled from the pause menu; the pause shortcut remains available when the rest of the overlay is hidden
 
 ## Controls
 
@@ -42,6 +44,14 @@ A retro-CGI biomechanical arena FPS prototype built for Godot 4.8.
 | E | Deploy Echo decoy |
 | Right mouse / F | Timed Deflect |
 | Esc | Pause / resume |
+
+### Touchscreen
+
+| Gesture / control | Action |
+|---|---|
+| Left-side virtual stick | Move |
+| Drag on the right half | Look around |
+| On-screen buttons | Jump, dash, Echo, pause |
 
 ## Run
 
