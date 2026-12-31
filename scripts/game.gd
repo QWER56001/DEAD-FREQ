@@ -332,7 +332,7 @@ func _update_hud() -> void:
 	resonance_bar.value = resonance
 
 	if echo_active:
-		afterimage_label.text = "ECHO LIVE   /   HOSTILES DIVERTED"
+		afterimage_label.text = "ECHO LIVE   /   DECOY ACTIVE"
 	else:
 		afterimage_label.text = "ECHO   /   READY" if cooldown <= 0.0 else "ECHO   /   RECHARGING"
 	afterimage_bar.value = 8.5 - cooldown
