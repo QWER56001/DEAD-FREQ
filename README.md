@@ -8,13 +8,11 @@ A retro-CGI biomechanical arena FPS prototype built for Godot 4.8.
 - Hitscan weapon with recoil, muzzle flash and shot traces
 - Resonance combo: consecutive direct hits build charge; misses break the chain
 - Resonance Overdrive: full charge temporarily increases weapon fire rate and damage
-- Echo / Afterimage: replays the last 2.4 seconds of movement and shots
-- Echo acts as a decoy: nearby enemies prioritize it over the player while it is active
-- Echo shots deal reduced damage
+- Echo decoy: replays the last 2.4 seconds of movement and draws nearby Sentinels away from the player
+- Enemies use a hovering low-poly biomechanical silhouette with a bright frontal core and a readable health bar
 - Round-based incursions with a short intermission
 - Enemies gain health and pressure as incursions advance
 - Readable enemy health bars, player vitality bar, target-health readout and hit confirmation
-- A readable hovering biomechanical sentinel with a visible health bar
 - Player health, damage feedback, hit confirmation and ability recharge indicators
 - Low-resolution color quantization, dithering, scanlines and restrained vignette
 
