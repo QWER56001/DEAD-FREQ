@@ -270,10 +270,17 @@ func activate_afterimage() -> void:
 	if afterimage_cooldown > 0.0 or snapshots.size() < 12:
 		return
 	var start_time := float(snapshots[0]["time"])
-	var end_time := float(snapshots[snapshots.size() - 1]["time"])
+	var end_time := record_elapsed
 	if end_time - start_time < 0.65:
 		return
 	ghost_frames = snapshots.duplicate(true)
+	var last_frame_time := float(ghost_frames[ghost_frames.size() - 1]["time"])
+	if end_time - last_frame_time > 0.001:
+		ghost_frames.append({
+			"time": end_time,
+			"position": global_position,
+			"yaw": rotation.y
+		})
 	ghost_shots.clear()
 	for shot in shot_history:
 		var shot_time := float(shot["time"])
