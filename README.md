@@ -13,6 +13,7 @@ A retro-CGI biomechanical arena FPS prototype built for Godot 4.8.
 - Echo shots deal reduced damage
 - Round-based incursions with a short intermission
 - Enemies gain health and pressure as incursions advance
+- Readable enemy health bars, player vitality bar, target-health readout and hit confirmation
 - A readable hovering biomechanical sentinel with a visible health bar
 - Player health, damage feedback, hit confirmation and ability recharge indicators
 - Low-resolution color quantization, dithering, scanlines and restrained vignette
