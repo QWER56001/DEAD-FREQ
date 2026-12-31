@@ -31,6 +31,7 @@ var reactor_marker: MeshInstance3D
 var reactor_fill_light: OmniLight3D
 var reactor_clock := 0.0
 var weapon_label: Label
+var is_paused := false
 
 var wave := 0
 var kills := 0
