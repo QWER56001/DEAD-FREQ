@@ -23,6 +23,10 @@ var health_fill_style: StyleBoxFlat
 var afterimage_bar: ProgressBar
 var crosshair: Label
 var damage_overlay: ColorRect
+var reactor_root: Node3D
+var reactor_inner_ring: MeshInstance3D
+var reactor_core: MeshInstance3D
+var reactor_clock := 0.0
 
 var wave := 0
 var kills := 0
@@ -47,6 +51,7 @@ func _process(delta: float) -> void:
 		intermission_timer -= delta
 		if intermission_timer <= 0.0:
 			_start_next_wave()
+	_update_reactor(delta)
 	_update_hud(delta)
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -125,32 +130,32 @@ func _build_arena() -> void:
 	for z in [-12.0, 0.0, 12.0]:
 		_mesh_box(Vector3(0, 5.92, z), Vector3(30.0, 0.32, 0.24), edge_metal)
 
-	var reactor := Node3D.new()
-	reactor.name = "SuspendedReactor"
-	reactor.position = Vector3(0, 4.9, 0)
-	add_child(reactor)
-	var outer_ring := _mesh_torus(Vector3.ZERO, 3.9, 3.72, dark_metal, Vector3(PI / 2.0, 0, 0), reactor)
-	var inner_ring := _mesh_torus(Vector3(0, -0.2, 0), 2.8, 2.67, amber, Vector3(PI / 2.0, 0, 0), reactor)
-	_mesh_torus(Vector3(0, -0.42, 0), 1.8, 1.68, edge_metal, Vector3(PI / 2.0, 0, 0), reactor)
+	reactor_root = Node3D.new()
+	reactor_root.name = "SuspendedReactor"
+	reactor_root.position = Vector3(0, 4.9, 0)
+	add_child(reactor_root)
+	_mesh_torus(Vector3.ZERO, 3.9, 3.72, dark_metal, Vector3(PI / 2.0, 0, 0), reactor_root)
+	reactor_inner_ring = _mesh_torus(Vector3(0, -0.2, 0), 2.8, 2.67, amber, Vector3(PI / 2.0, 0, 0), reactor_root)
+	_mesh_torus(Vector3(0, -0.42, 0), 1.8, 1.68, edge_metal, Vector3(PI / 2.0, 0, 0), reactor_root)
 	for i in range(8):
 		var angle := TAU * float(i) / 8.0
 		var x := cos(angle)
 		var z := sin(angle)
-		var brace := _mesh_box(Vector3(x * 3.78, -0.1, z * 3.78), Vector3(0.13, 0.55, 0.13), raised_metal, reactor)
+		var brace := _mesh_box(Vector3(x * 3.78, -0.1, z * 3.78), Vector3(0.13, 0.55, 0.13), raised_metal, reactor_root)
 		brace.rotation.y = -angle
-		_mesh_box(Vector3(x * 2.95, -0.2, z * 2.95), Vector3(0.38, 0.12, 0.2), cyan, reactor)
+		_mesh_box(Vector3(x * 2.95, -0.2, z * 2.95), Vector3(0.38, 0.12, 0.2), cyan, reactor_root)
 	# The hanging core is thin enough to preserve sight lines below the gantry.
 	var core_mesh := CylinderMesh.new()
 	core_mesh.top_radius = 0.28
 	core_mesh.bottom_radius = 0.48
 	core_mesh.height = 1.2
 	core_mesh.radial_segments = 6
-	var core := MeshInstance3D.new()
-	core.mesh = core_mesh
-	core.position = Vector3(0, -1.02, 0)
-	core.material_override = amber
-	reactor.add_child(core)
-	_mesh_torus(Vector3(0, -1.02, 0), 0.62, 0.54, cyan, Vector3(PI / 2.0, 0, 0), reactor)
+	reactor_core = MeshInstance3D.new()
+	reactor_core.mesh = core_mesh
+	reactor_core.position = Vector3(0, -1.02, 0)
+	reactor_core.material_override = amber
+	reactor_root.add_child(reactor_core)
+	_mesh_torus(Vector3(0, -1.02, 0), 0.62, 0.54, cyan, Vector3(PI / 2.0, 0, 0), reactor_root)
 
 	# Organic growth is concentrated at the perimeter and feeds back into the structure.
 	for i in range(18):
@@ -211,6 +216,17 @@ func _build_arena() -> void:
 	world.environment = environment
 	add_child(world)
 	_add_retro_post()
+
+func _update_reactor(delta: float) -> void:
+	if not is_instance_valid(reactor_root):
+		return
+	reactor_clock += delta
+	reactor_root.rotation.y += delta * 0.045
+	if is_instance_valid(reactor_inner_ring):
+		reactor_inner_ring.rotation.y -= delta * 0.16
+	if is_instance_valid(reactor_core):
+		reactor_core.rotation.y += delta * 0.32
+		reactor_core.scale = Vector3.ONE * (1.0 + sin(reactor_clock * 2.1) * 0.025)
 
 func _mesh_torus(pos: Vector3, outer_radius: float, inner_radius: float, material: Material, rot: Vector3 = Vector3.ZERO, parent: Node3D = null) -> MeshInstance3D:
 	var instance := MeshInstance3D.new()
@@ -329,6 +345,7 @@ func _build_hud() -> void:
 	damage_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	damage_overlay.color = Color(0.55, 0.015, 0.008, 0.0)
 	damage_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	damage_overlay.z_index = 20
 	hud.add_child(damage_overlay)
 
 	# Repeated instrument plates visually unify the HUD without covering the world.
