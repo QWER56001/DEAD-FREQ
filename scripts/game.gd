@@ -34,6 +34,8 @@ var weapon_label: Label
 var pause_layer: CanvasLayer
 var pause_panel: PanelContainer
 var master_volume_slider: HSlider
+var sfx_volume_slider: HSlider
+var ambience_volume_slider: HSlider
 var touch_controls_check: CheckButton
 var help_label: Label
 var hud_plates: Dictionary = {}
@@ -921,10 +923,40 @@ func _build_pause_menu() -> void:
 	column.add_child(master_volume_slider)
 
 	var volume_hint := Label.new()
-	volume_hint.text = "ALL SOUND EFFECTS AND AMBIENCE"
+	volume_hint.text = "GLOBAL OUTPUT LEVEL"
 	volume_hint.add_theme_font_size_override("font_size", 9)
 	volume_hint.add_theme_color_override("font_color", Color(0.4, 0.53, 0.5))
 	column.add_child(volume_hint)
+
+	var sfx_title := Label.new()
+	sfx_title.text = "SOUND EFFECTS"
+	sfx_title.add_theme_font_size_override("font_size", 11)
+	sfx_title.add_theme_color_override("font_color", Color(0.7, 0.82, 0.77))
+	column.add_child(sfx_title)
+
+	sfx_volume_slider = HSlider.new()
+	sfx_volume_slider.min_value = 0.0
+	sfx_volume_slider.max_value = 1.0
+	sfx_volume_slider.step = 0.01
+	sfx_volume_slider.custom_minimum_size = Vector2(0, 24)
+	sfx_volume_slider.value = _load_audio_setting("sfx_volume", 0.82)
+	sfx_volume_slider.value_changed.connect(_on_sfx_volume_changed)
+	column.add_child(sfx_volume_slider)
+
+	var ambience_title := Label.new()
+	ambience_title.text = "AMBIENCE / BACKGROUND SCORE"
+	ambience_title.add_theme_font_size_override("font_size", 11)
+	ambience_title.add_theme_color_override("font_color", Color(0.7, 0.82, 0.77))
+	column.add_child(ambience_title)
+
+	ambience_volume_slider = HSlider.new()
+	ambience_volume_slider.min_value = 0.0
+	ambience_volume_slider.max_value = 1.0
+	ambience_volume_slider.step = 0.01
+	ambience_volume_slider.custom_minimum_size = Vector2(0, 24)
+	ambience_volume_slider.value = _load_audio_setting("ambience_volume", 0.78)
+	ambience_volume_slider.value_changed.connect(_on_ambience_volume_changed)
+	column.add_child(ambience_volume_slider)
 
 	var exit_button := Button.new()
 	exit_button.text = "EXIT GAME"
@@ -941,6 +973,8 @@ func _build_pause_menu() -> void:
 
 	pause_layer.visible = false
 	_on_master_volume_changed(master_volume_slider.value)
+	_on_sfx_volume_changed(sfx_volume_slider.value)
+	_on_ambience_volume_changed(ambience_volume_slider.value)
 	get_viewport().size_changed.connect(_layout_pause_menu)
 	_layout_pause_menu()
 
@@ -966,6 +1000,30 @@ func _save_touch_controls_setting(value: bool) -> void:
 	settings.load("user://settings.cfg")
 	settings.set_value("controls", "touch_enabled", value)
 	settings.save("user://settings.cfg")
+
+func _load_audio_setting(key: String, default_value: float) -> float:
+	var settings := ConfigFile.new()
+	if settings.load("user://settings.cfg") != OK:
+		return default_value
+	return clampf(float(settings.get_value("audio", key, default_value)), 0.0, 1.0)
+
+func _save_audio_setting(key: String, value: float) -> void:
+	var settings := ConfigFile.new()
+	settings.load("user://settings.cfg")
+	settings.set_value("audio", key, clampf(value, 0.0, 1.0))
+	settings.save("user://settings.cfg")
+
+func _on_sfx_volume_changed(value: float) -> void:
+	_save_audio_setting("sfx_volume", value)
+	var manager := get_node_or_null("AudioManager")
+	if is_instance_valid(manager) and manager.has_method("set_sfx_volume"):
+		manager.call("set_sfx_volume", value)
+
+func _on_ambience_volume_changed(value: float) -> void:
+	_save_audio_setting("ambience_volume", value)
+	var manager := get_node_or_null("AudioManager")
+	if is_instance_valid(manager) and manager.has_method("set_ambience_volume"):
+		manager.call("set_ambience_volume", value)
 
 func _on_touch_controls_toggled(value: bool) -> void:
 	touch_controls_enabled = value
