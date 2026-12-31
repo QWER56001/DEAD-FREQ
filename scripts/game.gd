@@ -38,7 +38,13 @@ var wave_active := false
 var intermission_timer := 0.0
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	randomize()
+	var audio_manager := Node.new()
+	audio_manager.name = "AudioManager"
+	audio_manager.set_script(load("res://scripts/audio_manager.gd"))
+	audio_manager.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(audio_manager)
 	_build_arena()
 	_spawn_player()
 	_build_hud()
@@ -46,6 +52,8 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _process(delta: float) -> void:
+	if is_paused:
+		return
 	if wave_active and enemies.is_empty():
 		wave_active = false
 		intermission_timer = 3.0
@@ -60,7 +68,11 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
+		_toggle_pause()
+		get_viewport().set_input_as_handled()
+		return
+	if is_paused:
+		return
 	if event is InputEventMouseButton and event.pressed:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -82,26 +94,26 @@ func _build_arena() -> void:
 	var cyan := _mat(Color(0.08, 0.34, 0.32), Color(0.035, 0.48, 0.42), 0.5)
 
 	# One architectural footprint: a heavy floor, an upper service ring and four structural corners.
-	_box(Vector3(0, -0.5, 0), Vector3(36, 1, 36), concrete)
-	_box(Vector3(0, 6.35, 0), Vector3(36, 0.35, 36), dark_metal)
+	_box(Vector3(0, -0.5, 0), Vector3(44, 1, 44), concrete)
+	_box(Vector3(0, 6.35, 0), Vector3(44, 0.35, 44), dark_metal)
 
 	# Solid collision walls close the arena perimeter and prevent falls into the void.
-	_box(Vector3(0, 3.1, -18.0), Vector3(36.0, 6.2, 0.65), raised_metal)
-	_box(Vector3(0, 3.1, 18.0), Vector3(36.0, 6.2, 0.65), raised_metal)
-	_box(Vector3(-18.0, 3.1, 0), Vector3(0.65, 6.2, 36.0), raised_metal)
-	_box(Vector3(18.0, 3.1, 0), Vector3(0.65, 6.2, 36.0), raised_metal)
-	_mesh_box(Vector3(0, 5.96, -17.62), Vector3(35.4, 0.12, 0.08), edge_metal)
-	_mesh_box(Vector3(0, 5.96, 17.62), Vector3(35.4, 0.12, 0.08), edge_metal)
-	_mesh_box(Vector3(-17.62, 5.96, 0), Vector3(0.08, 0.12, 35.4), edge_metal)
-	_mesh_box(Vector3(17.62, 5.96, 0), Vector3(0.08, 0.12, 35.4), edge_metal)
+	_box(Vector3(0, 3.1, -22.0), Vector3(44.0, 6.2, 0.65), raised_metal)
+	_box(Vector3(0, 3.1, 22.0), Vector3(44.0, 6.2, 0.65), raised_metal)
+	_box(Vector3(-22.0, 3.1, 0), Vector3(0.65, 6.2, 44.0), raised_metal)
+	_box(Vector3(22.0, 3.1, 0), Vector3(0.65, 6.2, 44.0), raised_metal)
+	_mesh_box(Vector3(0, 5.96, -21.62), Vector3(43.4, 0.12, 0.08), edge_metal)
+	_mesh_box(Vector3(0, 5.96, 21.62), Vector3(43.4, 0.12, 0.08), edge_metal)
+	_mesh_box(Vector3(-21.62, 5.96, 0), Vector3(0.08, 0.12, 43.4), edge_metal)
+	_mesh_box(Vector3(21.62, 5.96, 0), Vector3(0.08, 0.12, 43.4), edge_metal)
 
 	# Floor plates and seams are deliberately grouped into broad lanes, not a random grid.
-	for i in range(9):
-		var lane := -16.0 + float(i) * 4.0
-		_mesh_box(Vector3(lane, 0.012, 0), Vector3(0.035, 0.018, 33.0), edge_metal)
-		_mesh_box(Vector3(0, 0.013, lane), Vector3(33.0, 0.018, 0.035), edge_metal)
-		_mesh_box(Vector3(lane, 0.018, -16.4), Vector3(2.6, 0.025, 0.16), dark_metal)
-		_mesh_box(Vector3(lane, 0.018, 16.4), Vector3(2.6, 0.025, 0.16), dark_metal)
+	for i in range(11):
+		var lane := -20.0 + float(i) * 4.0
+		_mesh_box(Vector3(lane, 0.012, 0), Vector3(0.035, 0.018, 41.0), edge_metal)
+		_mesh_box(Vector3(0, 0.013, lane), Vector3(41.0, 0.018, 0.035), edge_metal)
+		_mesh_box(Vector3(lane, 0.018, -20.6), Vector3(2.6, 0.025, 0.16), dark_metal)
+		_mesh_box(Vector3(lane, 0.018, 20.6), Vector3(2.6, 0.025, 0.16), dark_metal)
 
 	# A double inlaid ring creates a central combat landmark without blocking the route.
 	_mesh_torus(Vector3(0, 0.035, 0), 5.25, 5.12, edge_metal, Vector3(PI / 2.0, 0, 0))
@@ -113,16 +125,16 @@ func _build_arena() -> void:
 		marker.rotation.y = -angle
 
 	# Large corner supports; the pale bands are the arena's readable navigation markers.
-	for x in [-15.5, 15.5]:
-		for z in [-15.5, 15.5]:
+	for x in [-19.0, 19.0]:
+		for z in [-19.0, 19.0]:
 			_box(Vector3(x, 2.6, z), Vector3(2.1, 5.2, 2.1), raised_metal)
 			_mesh_box(Vector3(x, 4.65, z), Vector3(2.18, 0.18, 2.18), edge_metal)
 			_mesh_box(Vector3(x, 1.05, z), Vector3(2.25, 0.16, 2.25), dark_metal)
 			_mesh_box(Vector3(x, 3.2, z - 1.07), Vector3(1.35, 0.09, 0.035), cyan)
 
 	# Four chest-high obstacles make the arena playable, with contrasting upper caps.
-	for x in [-7.0, 7.0]:
-		for z in [-7.0, 7.0]:
+	for x in [-9.0, 9.0]:
+		for z in [-9.0, 9.0]:
 			_box(Vector3(x, 1.8, z), Vector3(1.55, 3.6, 1.55), raised_metal)
 			_mesh_box(Vector3(x, 3.66, z), Vector3(1.75, 0.12, 1.75), amber)
 			_mesh_box(Vector3(x, 0.12, z), Vector3(1.7, 0.12, 1.7), dark_metal)
@@ -130,19 +142,19 @@ func _build_arena() -> void:
 				_mesh_box(Vector3(x + side * 0.79, 1.8, z), Vector3(0.045, 2.7, 0.8), edge_metal)
 
 	# Wall recesses and light strips make the room feel constructed instead of boxed in.
-	for i in range(7):
-		var t := -12.0 + float(i) * 4.0
+	for i in range(9):
+		var t := -16.0 + float(i) * 4.0
 		for side in [-1.0, 1.0]:
-			_mesh_box(Vector3(t, 3.5, side * 17.43), Vector3(2.5, 3.2, 0.12), dark_metal)
-			_mesh_box(Vector3(t, 5.28, side * 17.34), Vector3(2.2, 0.08, 0.08), amber)
-			_mesh_box(Vector3(side * 17.43, 3.5, t), Vector3(0.12, 3.2, 2.5), dark_metal)
-			_mesh_box(Vector3(side * 17.34, 5.28, t), Vector3(0.08, 0.08, 2.2), cyan)
+			_mesh_box(Vector3(t, 3.5, side * 21.43), Vector3(2.5, 3.2, 0.12), dark_metal)
+			_mesh_box(Vector3(t, 5.28, side * 21.34), Vector3(2.2, 0.08, 0.08), amber)
+			_mesh_box(Vector3(side * 21.43, 3.5, t), Vector3(0.12, 3.2, 2.5), dark_metal)
+			_mesh_box(Vector3(side * 21.34, 5.28, t), Vector3(0.08, 0.08, 2.2), cyan)
 
 	# A suspended reactor gantry ties the four walls together.
-	for x in [-12.0, 0.0, 12.0]:
-		_mesh_box(Vector3(x, 5.92, 0), Vector3(0.24, 0.32, 30.0), edge_metal)
-	for z in [-12.0, 0.0, 12.0]:
-		_mesh_box(Vector3(0, 5.92, z), Vector3(30.0, 0.32, 0.24), edge_metal)
+	for x in [-16.0, 0.0, 16.0]:
+		_mesh_box(Vector3(x, 5.92, 0), Vector3(0.24, 0.32, 38.0), edge_metal)
+	for z in [-16.0, 0.0, 16.0]:
+		_mesh_box(Vector3(0, 5.92, z), Vector3(38.0, 0.32, 0.24), edge_metal)
 
 	reactor_root = Node3D.new()
 	reactor_root.name = "SuspendedReactor"
@@ -176,7 +188,7 @@ func _build_arena() -> void:
 	# Organic growth is concentrated at the perimeter and feeds back into the structure.
 	for i in range(18):
 		var angle := TAU * float(i) / 18.0
-		var radius := randf_range(13.0, 16.1)
+		var radius := randf_range(17.0, 20.8)
 		var point := Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
 		var stalk_height := randf_range(0.8, 2.0)
 		var stalk := _mesh_box(point + Vector3(0, stalk_height * 0.5, 0), Vector3(0.13, stalk_height, 0.13), _mat(Color(0.2, 0.09, 0.07), Color(0.16, 0.018, 0.007)), self)
@@ -200,15 +212,15 @@ func _build_arena() -> void:
 	key_light.shadow_enabled = true
 	add_child(key_light)
 	# Broad neutral fill lights lift the machinery without bleaching its amber/cyan accents.
-	for point in [Vector3(-8.5, 5.45, -8.5), Vector3(8.5, 5.45, -8.5), Vector3(-8.5, 5.45, 8.5), Vector3(8.5, 5.45, 8.5)]:
+	for point in [Vector3(-11.0, 5.45, -11.0), Vector3(11.0, 5.45, -11.0), Vector3(-11.0, 5.45, 11.0), Vector3(11.0, 5.45, 11.0)]:
 		var fill := OmniLight3D.new()
 		fill.position = point
 		fill.light_color = Color(0.78, 0.86, 0.82)
 		fill.light_energy = 1.15
-		fill.omni_range = 13.0
+		fill.omni_range = 16.0
 		fill.shadow_enabled = false
 		add_child(fill)
-	for point in [Vector3(-12, 4.7, -12), Vector3(12, 4.7, -12), Vector3(-12, 4.7, 12), Vector3(12, 4.7, 12)]:
+	for point in [Vector3(-15, 4.7, -15), Vector3(15, 4.7, -15), Vector3(-15, 4.7, 15), Vector3(15, 4.7, 15)]:
 		var light := OmniLight3D.new()
 		light.position = point
 		light.light_color = Color(0.95, 0.32, 0.16)
@@ -220,7 +232,7 @@ func _build_arena() -> void:
 	reactor_fill_light.position = Vector3(0, 5.2, 0)
 	reactor_fill_light.light_color = Color(0.12, 0.62, 0.58)
 	reactor_fill_light.light_energy = 0.86
-	reactor_fill_light.omni_range = 11.0
+	reactor_fill_light.omni_range = 14.0
 	reactor_fill_light.shadow_enabled = false
 	add_child(reactor_fill_light)
 
@@ -305,30 +317,37 @@ func _spawn_player() -> void:
 	player = CharacterBody3D.new()
 	player.name = "Player"
 	player.set_script(load("res://scripts/player.gd"))
+	player.process_mode = Node.PROCESS_MODE_PAUSABLE
 	player.position = Vector3(0, 1.2, 0)
 	add_child(player)
 
 func _start_next_wave() -> void:
 	wave += 1
 	wave_active = true
-	var enemy_count := mini(3 + wave, 10)
+	var enemy_count := mini(3 + wave, 12)
 	for i in range(enemy_count):
-		_spawn_enemy(_random_spawn_point())
+		var variant := 0
+		if wave >= 3 and i % 5 == 4:
+			variant = 2
+		elif (wave >= 2 and i % 3 == 2) or (wave == 1 and i == enemy_count - 1):
+			variant = 1
+		_spawn_enemy(_random_spawn_point(), variant)
 	
 func _random_spawn_point() -> Vector3:
 	var candidate := Vector3(0, 0.85, 0)
 	for attempt in range(24):
 		var angle := randf() * TAU
-		var radius := randf_range(11.0, 15.5)
+		var radius := randf_range(14.0, 19.0)
 		candidate = Vector3(cos(angle) * radius, 0.85, sin(angle) * radius)
 		if not is_instance_valid(player) or candidate.distance_to(player.global_position) > 10.0:
 			return candidate
 	return candidate
 
-func _spawn_enemy(pos: Vector3) -> void:
+func _spawn_enemy(pos: Vector3, variant: int = 0) -> void:
 	var enemy := CharacterBody3D.new()
 	enemy.set_script(load("res://scripts/enemy.gd"))
-	enemy.call("configure_for_wave", wave)
+	enemy.process_mode = Node.PROCESS_MODE_PAUSABLE
+	enemy.call("configure_for_wave", wave, variant)
 	enemy.position = pos
 	add_child(enemy)
 	enemies.append(enemy)
@@ -735,7 +754,7 @@ func _update_hud(delta: float) -> void:
 
 	stats_label.text = "HOSTILES %02d     ELIMINATIONS %04d" % [enemies.size(), kills]
 	wave_label.text = "SECTOR 01   /   INCURSION %02d" % wave if wave_active else "SECTOR CLEAR   /   NEXT INCURSION IN %.1f" % maxf(0.0, intermission_timer)
-	weapon_label.text = "%02d  /  %s   [1-3 / WHEEL]" % [int(player.get("weapon_index")) + 1, str(player.call("get_weapon_name"))]
+	weapon_label.text = "%02d  /  %s   [1-4 / WHEEL]" % [int(player.get("weapon_index")) + 1, str(player.call("get_weapon_name"))]
 
 	health_label.text = "VITAL   %03d / 100" % health
 	health_bar.value = health
@@ -765,6 +784,7 @@ func _update_hud(delta: float) -> void:
 	target_panel.modulate.a = move_toward(target_panel.modulate.a, 1.0 if aiming else 0.0, delta * 8.0)
 	target_panel.visible = target_panel.modulate.a > 0.01 or aiming
 	if aiming:
+		target_label.text = "%s  /  HOSTILE" % str(player.get("aim_target_name"))
 		target_lock_label.text = "WARNING" if target_warning else "LOCKED"
 		target_lock_label.add_theme_color_override("font_color", Color(1.0, 0.66, 0.22) if target_warning else Color(0.28, 0.82, 0.75))
 		target_health_label.text = "CORE INTEGRITY  /  %03d : %03d" % [roundi(target_health), roundi(target_max_health)]
