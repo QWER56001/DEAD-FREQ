@@ -300,7 +300,7 @@ func _on_enemy_defeated() -> void:
 func _on_enemy_exited(enemy: Node3D) -> void:
 	enemies.erase(enemy)
 
-func _add_hud_plate(plate_name: String, anchor: Control.LayoutPreset, plate_position: Vector2, plate_size: Vector2, accent: Color) -> Panel:
+func _add_hud_plate(plate_name: String, anchor: int, plate_position: Vector2, plate_size: Vector2, accent: Color) -> Panel:
 	var plate := Panel.new()
 	plate.name = plate_name
 	plate.set_anchors_preset(anchor)
