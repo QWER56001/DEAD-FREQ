@@ -2,10 +2,10 @@ shader_type canvas_item;
 
 uniform sampler2D screen_texture : hint_screen_texture, filter_nearest;
 uniform vec2 pixel_resolution = vec2(640.0, 360.0);
-uniform float color_steps = 9.0;
-uniform float dither_amount = 0.42;
-uniform float vignette_strength = 0.16;
-uniform float scanline_strength = 0.018;
+uniform float color_steps = 11.0;
+uniform float dither_amount = 0.24;
+uniform float vignette_strength = 0.09;
+uniform float scanline_strength = 0.012;
 
 float pixel_hash(vec2 pixel) {
 	return fract(sin(dot(pixel, vec2(127.1, 311.7))) * 43758.5453);
