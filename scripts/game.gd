@@ -30,6 +30,7 @@ var reactor_core: MeshInstance3D
 var reactor_marker: MeshInstance3D
 var reactor_fill_light: OmniLight3D
 var reactor_clock := 0.0
+var weapon_label: Label
 
 var wave := 0
 var kills := 0
@@ -73,10 +74,10 @@ func _mat(color: Color, emission: Color = Color.BLACK, roughness: float = 0.82) 
 	return material
 
 func _build_arena() -> void:
-	var concrete := _mat(Color(0.075, 0.09, 0.095), Color.BLACK, 0.96)
-	var raised_metal := _mat(Color(0.18, 0.21, 0.21), Color.BLACK, 0.72)
-	var edge_metal := _mat(Color(0.32, 0.34, 0.31), Color.BLACK, 0.62)
-	var dark_metal := _mat(Color(0.035, 0.045, 0.05), Color.BLACK, 0.5)
+	var concrete := _mat(Color(0.12, 0.135, 0.135), Color.BLACK, 0.96)
+	var raised_metal := _mat(Color(0.235, 0.26, 0.255), Color.BLACK, 0.72)
+	var edge_metal := _mat(Color(0.4, 0.42, 0.38), Color.BLACK, 0.62)
+	var dark_metal := _mat(Color(0.06, 0.07, 0.072), Color.BLACK, 0.5)
 	var amber := _mat(Color(0.62, 0.16, 0.055), Color(0.52, 0.055, 0.012), 0.5)
 	var cyan := _mat(Color(0.08, 0.34, 0.32), Color(0.035, 0.48, 0.42), 0.5)
 
@@ -184,10 +185,19 @@ func _build_arena() -> void:
 	# Directional fill + fixed orange/cyan practicals: avoid a flat single-colour wash.
 	var key_light := DirectionalLight3D.new()
 	key_light.rotation_degrees = Vector3(-58, -32, 0)
-	key_light.light_energy = 0.52
+	key_light.light_energy = 0.78
 	key_light.light_color = Color(0.78, 0.82, 0.78)
 	key_light.shadow_enabled = true
 	add_child(key_light)
+	# Broad neutral fill lights lift the machinery without bleaching its amber/cyan accents.
+	for point in [Vector3(-8.5, 5.45, -8.5), Vector3(8.5, 5.45, -8.5), Vector3(-8.5, 5.45, 8.5), Vector3(8.5, 5.45, 8.5)]:
+		var fill := OmniLight3D.new()
+		fill.position = point
+		fill.light_color = Color(0.78, 0.86, 0.82)
+		fill.light_energy = 1.15
+		fill.omni_range = 13.0
+		fill.shadow_enabled = false
+		add_child(fill)
 	for point in [Vector3(-12, 4.7, -12), Vector3(12, 4.7, -12), Vector3(-12, 4.7, 12), Vector3(12, 4.7, 12)]:
 		var light := OmniLight3D.new()
 		light.position = point
@@ -199,7 +209,7 @@ func _build_arena() -> void:
 	reactor_fill_light = OmniLight3D.new()
 	reactor_fill_light.position = Vector3(0, 5.2, 0)
 	reactor_fill_light.light_color = Color(0.12, 0.62, 0.58)
-	reactor_fill_light.light_energy = 0.7
+	reactor_fill_light.light_energy = 0.86
 	reactor_fill_light.omni_range = 11.0
 	reactor_fill_light.shadow_enabled = false
 	add_child(reactor_fill_light)
@@ -207,17 +217,17 @@ func _build_arena() -> void:
 	var world := WorldEnvironment.new()
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color(0.012, 0.018, 0.02)
+	environment.background_color = Color(0.025, 0.032, 0.033)
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.2, 0.23, 0.23)
-	environment.ambient_light_energy = 0.42
+	environment.ambient_light_color = Color(0.3, 0.34, 0.33)
+	environment.ambient_light_energy = 0.72
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.glow_enabled = true
-	environment.glow_intensity = 0.38
-	environment.glow_strength = 0.85
+	environment.glow_intensity = 0.32
+	environment.glow_strength = 0.72
 	environment.fog_enabled = true
-	environment.fog_light_color = Color(0.09, 0.12, 0.12)
-	environment.fog_density = 0.009
+	environment.fog_light_color = Color(0.14, 0.17, 0.17)
+	environment.fog_density = 0.0065
 	world.environment = environment
 	add_child(world)
 	_add_retro_post()
@@ -233,7 +243,7 @@ func _update_reactor(delta: float) -> void:
 		reactor_core.rotation.y += delta * 0.32
 		reactor_core.scale = Vector3.ONE * (1.0 + sin(reactor_clock * 2.1) * 0.025)
 	if is_instance_valid(reactor_fill_light):
-		reactor_fill_light.light_energy = 0.62 + 0.1 * sin(reactor_clock * 1.8)
+		reactor_fill_light.light_energy = 0.76 + 0.12 * sin(reactor_clock * 1.8)
 
 func _mesh_torus(pos: Vector3, outer_radius: float, inner_radius: float, material: Material, rot: Vector3 = Vector3.ZERO, parent: Node3D = null) -> MeshInstance3D:
 	var instance := MeshInstance3D.new()
@@ -545,8 +555,18 @@ func _build_hud() -> void:
 	crosshair.add_theme_color_override("font_color", Color(1.0, 0.42, 0.22))
 	hud.add_child(crosshair)
 
+	weapon_label = Label.new()
+	weapon_label.name = "WeaponReadout"
+	weapon_label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	weapon_label.position = Vector2(-350, -94)
+	weapon_label.size = Vector2(330, 24)
+	weapon_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	weapon_label.add_theme_font_size_override("font_size", 12)
+	weapon_label.add_theme_color_override("font_color", Color(0.82, 0.87, 0.78))
+	hud.add_child(weapon_label)
+
 	var help := Label.new()
-	help.text = "WASD MOVE   SPACE JUMP   SHIFT DASH   LMB FIRE   RMB / F DEFLECT   E ECHO   ESC MOUSE"
+	help.text = "WASD MOVE   SPACE JUMP   SHIFT DASH   LMB FIRE   1-3 / WHEEL SWAP   RMB / F DEFLECT   E ECHO   ESC MOUSE"
 	help.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	help.position = Vector2(270, -18)
 	help.add_theme_font_size_override("font_size", 12)
@@ -566,6 +586,7 @@ func _update_hud(delta: float) -> void:
 
 	stats_label.text = "HOSTILES %02d     ELIMINATIONS %04d" % [enemies.size(), kills]
 	wave_label.text = "SECTOR 01   /   INCURSION %02d" % wave if wave_active else "SECTOR CLEAR   /   NEXT INCURSION IN %.1f" % maxf(0.0, intermission_timer)
+	weapon_label.text = "%02d  /  %s   [1-3 / WHEEL]" % [int(player.get("weapon_index")) + 1, str(player.call("get_weapon_name"))]
 
 	health_label.text = "VITAL   %03d / 100" % health
 	health_bar.value = health
