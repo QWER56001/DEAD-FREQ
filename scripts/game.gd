@@ -28,6 +28,7 @@ var reactor_root: Node3D
 var reactor_inner_ring: MeshInstance3D
 var reactor_core: MeshInstance3D
 var reactor_marker: MeshInstance3D
+var reactor_fill_light: OmniLight3D
 var reactor_clock := 0.0
 
 var wave := 0
@@ -195,13 +196,13 @@ func _build_arena() -> void:
 		light.omni_range = 8.0
 		light.shadow_enabled = false
 		add_child(light)
-	var fill_light := OmniLight3D.new()
-	fill_light.position = Vector3(0, 5.2, 0)
-	fill_light.light_color = Color(0.12, 0.62, 0.58)
-	fill_light.light_energy = 0.7
-	fill_light.omni_range = 11.0
-	fill_light.shadow_enabled = false
-	add_child(fill_light)
+	reactor_fill_light = OmniLight3D.new()
+	reactor_fill_light.position = Vector3(0, 5.2, 0)
+	reactor_fill_light.light_color = Color(0.12, 0.62, 0.58)
+	reactor_fill_light.light_energy = 0.7
+	reactor_fill_light.omni_range = 11.0
+	reactor_fill_light.shadow_enabled = false
+	add_child(reactor_fill_light)
 
 	var world := WorldEnvironment.new()
 	var environment := Environment.new()
@@ -231,6 +232,8 @@ func _update_reactor(delta: float) -> void:
 	if is_instance_valid(reactor_core):
 		reactor_core.rotation.y += delta * 0.32
 		reactor_core.scale = Vector3.ONE * (1.0 + sin(reactor_clock * 2.1) * 0.025)
+	if is_instance_valid(reactor_fill_light):
+		reactor_fill_light.light_energy = 0.62 + 0.1 * sin(reactor_clock * 1.8)
 
 func _mesh_torus(pos: Vector3, outer_radius: float, inner_radius: float, material: Material, rot: Vector3 = Vector3.ZERO, parent: Node3D = null) -> MeshInstance3D:
 	var instance := MeshInstance3D.new()
