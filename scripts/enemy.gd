@@ -2,13 +2,19 @@ extends CharacterBody3D
 
 signal defeated
 
+enum AttackState { CHASE, WINDUP, RECOVERY }
+
 var max_health := 100.0
 var health := 100.0
 var move_speed := 4.2
 var attack_damage := 9.0
 var attack_interval := 0.9
-var attack_timer := 0.45
+var attack_cooldown := 0.35
+var windup_timer := 0.0
+var recovery_timer := 0.0
 var stagger_timer := 0.0
+var attack_state := AttackState.CHASE
+var attack_warning := false
 var player: CharacterBody3D
 
 var core_material: StandardMaterial3D
@@ -71,7 +77,6 @@ func _build_body() -> void:
 	var cable := _material(Color(0.2, 0.095, 0.07))
 	core_material = _material(Color(0.85, 0.2, 0.07), Color(1.0, 0.045, 0.008))
 
-	# Central floating shell.
 	var shell_mesh := CylinderMesh.new()
 	shell_mesh.top_radius = 0.23
 	shell_mesh.bottom_radius = 0.4
@@ -79,7 +84,6 @@ func _build_body() -> void:
 	shell_mesh.radial_segments = 6
 	_part(visual_root, shell_mesh, Vector3(0, 0.22, 0), shell)
 
-	# The front lens is the visual weak point: one bright, easy-to-track target.
 	var lens_socket := _part(visual_root, _box(Vector3(0.34, 0.34, 0.12)), Vector3(0, 0.22, -0.27), dark)
 	lens_socket.rotation.z = PI / 4.0
 	var lens_mesh := SphereMesh.new()
@@ -90,7 +94,6 @@ func _build_body() -> void:
 	var visor := _box(Vector3(0.34, 0.045, 0.035))
 	_part(visual_root, visor, Vector3(0, 0.47, -0.24), armor)
 
-	# Three armored vanes orbit the shell. Their motion makes the enemy readable in peripheral vision.
 	orbit_root = Node3D.new()
 	orbit_root.position = Vector3(0, 0.2, 0)
 	visual_root.add_child(orbit_root)
@@ -104,7 +107,6 @@ func _build_body() -> void:
 		_part(fin_pivot, _box(Vector3(0.21, 0.12, 0.16)), Vector3(0.47, -0.3, 0), shell)
 		_part(fin_pivot, _box(Vector3(0.045, 0.31, 0.045)), Vector3(0.47, -0.02, -0.075), cable)
 
-	# Three hanging tendrils give it a biomechanical underside without making it humanoid.
 	for i in range(3):
 		var angle := TAU * float(i) / 3.0
 		var tendril := CylinderMesh.new()
@@ -117,7 +119,6 @@ func _build_body() -> void:
 		strand.rotation.z = cos(angle) * 0.18
 		strand.rotation.x = sin(angle) * 0.18
 
-	# Small top antenna and a rear counterweight.
 	_part(visual_root, _box(Vector3(0.07, 0.27, 0.07)), Vector3(0, 0.75, 0), dark)
 	var antenna_tip := SphereMesh.new()
 	antenna_tip.radius = 0.07
@@ -169,10 +170,16 @@ func _physics_process(delta: float) -> void:
 		return
 
 	anim_time += delta
+	attack_cooldown = maxf(0.0, attack_cooldown - delta)
+
 	if is_instance_valid(visual_root):
-		visual_root.position.y = 0.16 + sin(anim_time * 2.8) * 0.075
+		var hover := sin(anim_time * (5.0 if attack_state == AttackState.WINDUP else 2.8)) * (0.035 if attack_state == AttackState.WINDUP else 0.075)
+		visual_root.position.y = 0.16 + hover
+		var pulse := 1.0 + (0.035 * sin(anim_time * 23.0) if attack_state == AttackState.WINDUP else 0.0)
+		visual_root.scale = Vector3.ONE * pulse
 	if is_instance_valid(orbit_root):
-		orbit_root.rotation.y += delta * 0.82
+		var spin_rate := 2.9 if attack_state == AttackState.WINDUP else 0.82
+		orbit_root.rotation.y += delta * spin_rate
 
 	var target: Node3D = player
 	var echo := get_tree().get_first_node_in_group("echo_decoy") as Node3D
@@ -185,41 +192,111 @@ func _physics_process(delta: float) -> void:
 	var offset := target.global_position - global_position
 	var distance := offset.length()
 
-	if stagger_timer > 0.0:
+	if target.is_in_group("echo_decoy"):
+		attack_warning = false
+		if distance <= 1.45:
+			target.queue_free()
+			attack_state = AttackState.RECOVERY
+			recovery_timer = 0.32
+			velocity.x = 0.0
+			velocity.z = 0.0
+		else:
+			attack_state = AttackState.CHASE
+			_chase_target(offset, delta)
+	elif stagger_timer > 0.0:
 		stagger_timer = maxf(0.0, stagger_timer - delta)
+		attack_warning = false
+		attack_state = AttackState.RECOVERY
 		velocity.x = move_toward(velocity.x, 0.0, 30.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, 30.0 * delta)
-	elif distance > 1.3:
-		var direction := offset.normalized()
-		velocity.x = direction.x * move_speed
-		velocity.z = direction.z * move_speed
-		look_at(Vector3(target.global_position.x, global_position.y, target.global_position.z), Vector3.UP)
+	elif attack_state == AttackState.WINDUP:
+		attack_warning = true
+		windup_timer -= delta
+		velocity.x = move_toward(velocity.x, 0.0, 26.0 * delta)
+		velocity.z = move_toward(velocity.z, 0.0, 26.0 * delta)
+		if is_instance_valid(core_material):
+			var flash := 0.55 + 0.45 * absf(sin(anim_time * 19.0))
+			core_material.emission = Color(1.0, 0.48 + 0.42 * flash, 0.025) * (1.1 + flash)
+		if windup_timer <= 0.0:
+			_perform_attack()
+	elif attack_state == AttackState.RECOVERY:
+		attack_warning = false
+		recovery_timer -= delta
+		velocity.x = move_toward(velocity.x, 0.0, 14.0 * delta)
+		velocity.z = move_toward(velocity.z, 0.0, 14.0 * delta)
+		if recovery_timer <= 0.0:
+			attack_state = AttackState.CHASE
+			_set_core_normal()
+	elif distance <= 2.45 and attack_cooldown <= 0.0:
+		attack_state = AttackState.WINDUP
+		attack_warning = true
+		windup_timer = 0.48
+		attack_cooldown = attack_interval
 	else:
-		velocity.x = 0.0
-		velocity.z = 0.0
-		if target.is_in_group("echo_decoy"):
-			target.queue_free()
-			stagger_timer = 0.35
-		else:
-			attack_timer -= delta
-			if attack_timer <= 0.0:
-				attack_timer = attack_interval
-				if player.has_method("damage"):
-					player.call("damage", attack_damage)
+		attack_warning = false
+		_chase_target(offset, delta)
 
 	velocity.y -= 20.0 * delta
 	move_and_slide()
+
+func _chase_target(offset: Vector3, delta: float) -> void:
+	if offset.length() <= 0.001:
+		return
+	var direction := offset.normalized()
+	velocity.x = move_toward(velocity.x, direction.x * move_speed, 18.0 * delta)
+	velocity.z = move_toward(velocity.z, direction.z * move_speed, 18.0 * delta)
+	look_at(Vector3(global_position.x + direction.x, global_position.y, global_position.z + direction.z), Vector3.UP)
+
+func _perform_attack() -> void:
+	attack_warning = false
+	attack_state = AttackState.RECOVERY
+	recovery_timer = 0.58
+	_set_core_normal()
+
+	var offset := player.global_position - global_position
+	var distance := offset.length()
+	var direction := offset.normalized()
+	velocity.x = direction.x * 6.5
+	velocity.z = direction.z * 6.5
+
+	if distance <= 3.2:
+		var parried := false
+		if player.has_method("resolve_parry"):
+			parried = bool(player.call("resolve_parry", self))
+		if not parried and player.has_method("damage"):
+			player.call("damage", attack_damage)
+
+func on_parried() -> void:
+	stagger_timer = 0.82
+	attack_state = AttackState.RECOVERY
+	recovery_timer = 0.82
+	attack_warning = false
+	if is_instance_valid(core_material):
+		core_material.emission = Color(0.08, 1.0, 0.82) * 1.5
+		var flash := create_tween()
+		flash.tween_interval(0.22)
+		flash.tween_callback(_set_core_normal)
+	var away := global_position - player.global_position
+	if away.length() > 0.01:
+		var direction := away.normalized()
+		velocity.x = direction.x * 5.0
+		velocity.z = direction.z * 5.0
+
+func _set_core_normal() -> void:
+	if is_instance_valid(core_material):
+		core_material.emission = Color(1.0, 0.045, 0.008)
 
 func take_damage(amount: float) -> void:
 	if is_defeated:
 		return
 	health = maxf(0.0, health - amount)
-	stagger_timer = 0.11
+	stagger_timer = maxf(stagger_timer, 0.09)
 	_update_health_bar()
 	if is_instance_valid(core_material):
-		core_material.emission = Color(1.0, 0.72, 0.42)
+		core_material.emission = Color(1.0, 0.72, 0.42) * 1.35
 		var flash := create_tween()
-		flash.tween_property(core_material, "emission", Color(1.0, 0.045, 0.008), 0.17)
+		flash.tween_interval(0.06)
+		flash.tween_callback(_set_core_normal)
 	if health <= 0.0:
 		is_defeated = true
 		defeated.emit()
