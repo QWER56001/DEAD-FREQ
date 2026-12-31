@@ -15,6 +15,8 @@ func _ready() -> void:
 	streams["hurt"] = _make_clip(0.22, 125.0, 52.0, 0.62, 0.78)
 	streams["enemy_attack"] = _make_clip(0.26, 92.0, 180.0, 0.34, 0.68)
 	streams["enemy_death"] = _make_clip(0.34, 280.0, 48.0, 0.74, 0.72)
+	streams["dash"] = _make_clip(0.12, 380.0, 760.0, 0.68, 0.58)
+	streams["echo"] = _make_clip(0.38, 620.0, 240.0, 0.18, 0.5)
 	_start_ambience()
 
 func _make_clip(duration: float, start_frequency: float, end_frequency: float, grit: float, level: float) -> AudioStreamWAV:
