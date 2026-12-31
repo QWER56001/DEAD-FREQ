@@ -85,6 +85,16 @@ func _build_arena() -> void:
 	_box(Vector3(0, -0.5, 0), Vector3(36, 1, 36), concrete)
 	_box(Vector3(0, 6.35, 0), Vector3(36, 0.35, 36), dark_metal)
 
+	# Solid collision walls close the arena perimeter and prevent falls into the void.
+	_box(Vector3(0, 3.1, -18.0), Vector3(36.0, 6.2, 0.65), raised_metal)
+	_box(Vector3(0, 3.1, 18.0), Vector3(36.0, 6.2, 0.65), raised_metal)
+	_box(Vector3(-18.0, 3.1, 0), Vector3(0.65, 6.2, 36.0), raised_metal)
+	_box(Vector3(18.0, 3.1, 0), Vector3(0.65, 6.2, 36.0), raised_metal)
+	_mesh_box(Vector3(0, 5.96, -17.62), Vector3(35.4, 0.12, 0.08), edge_metal)
+	_mesh_box(Vector3(0, 5.96, 17.62), Vector3(35.4, 0.12, 0.08), edge_metal)
+	_mesh_box(Vector3(-17.62, 5.96, 0), Vector3(0.08, 0.12, 35.4), edge_metal)
+	_mesh_box(Vector3(17.62, 5.96, 0), Vector3(0.08, 0.12, 35.4), edge_metal)
+
 	# Floor plates and seams are deliberately grouped into broad lanes, not a random grid.
 	for i in range(9):
 		var lane := -16.0 + float(i) * 4.0
