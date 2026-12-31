@@ -31,6 +31,9 @@ var reactor_marker: MeshInstance3D
 var reactor_fill_light: OmniLight3D
 var reactor_clock := 0.0
 var weapon_label: Label
+var pause_layer: CanvasLayer
+var pause_panel: PanelContainer
+var master_volume_slider: HSlider
 var is_paused := false
 
 var wave := 0
