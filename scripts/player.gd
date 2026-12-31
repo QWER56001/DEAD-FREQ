@@ -7,6 +7,8 @@ const RECORD_STEP := 0.06
 const RECORD_TIME := 2.4
 
 var health := 100.0
+var hurt_cooldown := 0.0
+var damage_feedback_timer := 0.0
 var resonance := 0.0
 var combo_count := 0
 var combo_timer := 0.0
@@ -131,6 +133,8 @@ func _physics_process(delta: float) -> void:
 	fire_cooldown = maxf(0.0, fire_cooldown - delta)
 	dash_cooldown = maxf(0.0, dash_cooldown - delta)
 	afterimage_cooldown = maxf(0.0, afterimage_cooldown - delta)
+	hurt_cooldown = maxf(0.0, hurt_cooldown - delta)
+	damage_feedback_timer = maxf(0.0, damage_feedback_timer - delta)
 	_update_resonance(delta)
 	recoil = move_toward(recoil, 0.0, delta * 4.5)
 	if is_instance_valid(weapon):
@@ -304,31 +308,75 @@ func activate_afterimage() -> void:
 func _create_ghost() -> Node3D:
 	var echo := Node3D.new()
 	echo.name = "Afterimage"
+
 	var translucent := StandardMaterial3D.new()
-	translucent.albedo_color = Color(0.08, 0.8, 0.78, 0.34)
+	translucent.albedo_color = Color(0.08, 0.72, 0.72, 0.42)
 	translucent.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	translucent.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	translucent.emission_enabled = true
+	translucent.emission = Color(0.015, 0.28, 0.28)
+
 	var core_material := StandardMaterial3D.new()
 	core_material.albedo_color = Color(0.35, 1.0, 0.92)
 	core_material.emission_enabled = true
 	core_material.emission = Color(0.05, 0.9, 0.82)
 	core_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	var body := MeshInstance3D.new()
-	var capsule := CapsuleMesh.new()
-	capsule.radius = 0.36
-	capsule.height = 1.75
-	body.mesh = capsule
-	body.material_override = translucent
-	echo.add_child(body)
-	var core := MeshInstance3D.new()
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.13
-	sphere.height = 0.26
-	core.mesh = sphere
-	core.position = Vector3(0, 0.2, -0.34)
-	core.material_override = core_material
-	echo.add_child(core)
+
+	var torso := CapsuleMesh.new()
+	torso.radius = 0.27
+	torso.height = 0.92
+	_add_echo_part(echo, torso, Vector3(0, 0.08, 0), translucent)
+
+	var head := SphereMesh.new()
+	head.radius = 0.17
+	head.height = 0.34
+	_add_echo_part(echo, head, Vector3(0, 0.72, 0), translucent)
+
+	var shoulders := BoxMesh.new()
+	shoulders.size = Vector3(0.7, 0.16, 0.2)
+	_add_echo_part(echo, shoulders, Vector3(0, 0.34, 0), translucent)
+
+	var pelvis := BoxMesh.new()
+	pelvis.size = Vector3(0.38, 0.25, 0.22)
+	_add_echo_part(echo, pelvis, Vector3(0, -0.42, 0), translucent)
+
+	for side in [-1.0, 1.0]:
+		var arm := BoxMesh.new()
+		arm.size = Vector3(0.13, 0.55, 0.14)
+		_add_echo_part(echo, arm, Vector3(side * 0.38, -0.02, 0), translucent, Vector3(0, 0, side * -0.12))
+		var leg := BoxMesh.new()
+		leg.size = Vector3(0.16, 0.62, 0.17)
+		_add_echo_part(echo, leg, Vector3(side * 0.14, -0.82, 0), translucent, Vector3(0, 0, side * 0.04))
+
+	var core := SphereMesh.new()
+	core.radius = 0.12
+	core.height = 0.24
+	_add_echo_part(echo, core, Vector3(0, 0.15, -0.25), core_material)
+
+	var halo := TorusMesh.new()
+	halo.inner_radius = 0.36
+	halo.outer_radius = 0.4
+	halo.rings = 8
+	halo.ring_segments = 8
+	_add_echo_part(echo, halo, Vector3(0, -0.92, 0), core_material)
+
 	return echo
+
+func _add_echo_part(parent: Node3D, mesh: Mesh, position: Vector3, material: Material, rotation: Vector3 = Vector3.ZERO) -> void:
+	var part := MeshInstance3D.new()
+	part.mesh = mesh
+	part.position = position
+	part.rotation = rotation
+	part.material_override = material
+	parent.add_child(part)
+
+func get_echo_target() -> Node3D:
+	if is_instance_valid(ghost):
+		return ghost
+	return null
+
+func has_active_echo() -> bool:
+	return is_instance_valid(ghost)
 
 func _fire_echo_shot(origin: Vector3, direction: Vector3) -> void:
 	var destination := origin + direction.normalized() * 80.0
@@ -337,7 +385,7 @@ func _fire_echo_shot(origin: Vector3, direction: Vector3) -> void:
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	var end_point: Vector3 = hit["position"] if not hit.is_empty() else destination
 	if not hit.is_empty() and hit["collider"].has_method("take_damage"):
-		hit["collider"].call("take_damage", 19.0)
+		hit["collider"].call("take_damage", 16.0)
 	_spawn_beam(origin, end_point, Color(0.1, 0.95, 0.9), 0.027, 0.18)
 
 func _update_ghost(delta: float) -> void:
@@ -370,6 +418,10 @@ func _update_ghost(delta: float) -> void:
 		ghost_shots.clear()
 
 func damage(amount: float) -> void:
+	if hurt_cooldown > 0.0:
+		return
+	hurt_cooldown = 0.28
+	damage_feedback_timer = 0.2
 	health = maxf(0.0, health - amount)
 	combo_count = 0
 	combo_timer = 0.0
