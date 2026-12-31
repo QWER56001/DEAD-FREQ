@@ -1025,7 +1025,10 @@ func _update_hud(delta: float) -> void:
 	else:
 		stats_label.text = "HOSTILES %02d     ELIMINATIONS %04d     LEVEL %02d" % [enemies.size(), kills, current_level]
 		wave_label.text = "SECTOR 01   /   INCURSION %02d" % wave if wave_active else "SECTOR CLEAR   /   NEXT INCURSION IN %.1f" % maxf(0.0, intermission_timer)
-	weapon_label.text = "%02d  /  %s   [1-4 / WHEEL]" % [int(player.get("weapon_index")) + 1, str(player.call("get_weapon_name"))]
+	if DisplayServer.is_touchscreen_available():
+		weapon_label.text = "%02d  /  %s" % [int(player.get("weapon_index")) + 1, str(player.call("get_weapon_name"))]
+	else:
+		weapon_label.text = "%02d  /  %s   [1-4 / WHEEL]" % [int(player.get("weapon_index")) + 1, str(player.call("get_weapon_name"))]
 
 	health_label.text = "VITAL   %03d / 100" % health
 	health_bar.value = health
@@ -1062,7 +1065,10 @@ func _update_hud(delta: float) -> void:
 		target_health_bar.max_value = maxf(target_max_health, 1.0)
 		target_health_bar.value = target_health
 		target_health_fill_style.bg_color = Color(0.94, 0.72, 0.16) if target_health_ratio(target_health, target_max_health) < 0.3 else Color(0.86, 0.25, 0.11)
-		target_status_label.text = "ATTACK TELEGRAPH  /  DEFLECT" if target_warning else "HOSTILE SIGNATURE  /  TRACKING"
+		if DisplayServer.is_touchscreen_available():
+			target_status_label.text = "WARNING" if target_warning else "TRACKING"
+		else:
+			target_status_label.text = "ATTACK TELEGRAPH  /  DEFLECT" if target_warning else "HOSTILE SIGNATURE  /  TRACKING"
 		target_status_label.add_theme_color_override("font_color", Color(1.0, 0.66, 0.22) if target_warning else Color(0.58, 0.68, 0.65))
 		target_range_label.text = "RANGE  %.1f M" % target_distance
 	else:
