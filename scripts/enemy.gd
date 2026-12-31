@@ -149,6 +149,37 @@ func _build_body() -> void:
 	_part(visual_root, antenna_tip, Vector3(0, 0.91, 0), core_material)
 	_part(visual_root, _box(Vector3(0.18, 0.23, 0.16)), Vector3(0, 0.08, 0.32), dark)
 
+	# Rear carapace, side braces and dorsal ridges give the Sentinel a less symmetrical profile.
+	var rear_mesh := SphereMesh.new()
+	rear_mesh.radius = 0.39
+	rear_mesh.height = 0.68
+	rear_mesh.radial_segments = 7
+	rear_mesh.rings = 5
+	var rear_shell := _part(visual_root, rear_mesh, Vector3(0, 0.22, 0.19), shell)
+	rear_shell.scale = Vector3(0.95, 1.0, 0.68)
+	for side in [-1.0, 1.0]:
+		var shoulder := _part(visual_root, _box(Vector3(0.18, 0.42, 0.2)), Vector3(side * 0.39, 0.18, -0.02), armor)
+		shoulder.rotation.z = -side * 0.28
+		var tendon := CylinderMesh.new()
+		tendon.top_radius = 0.025
+		tendon.bottom_radius = 0.045
+		tendon.height = 0.52
+		tendon.radial_segments = 5
+		var tendon_part := _part(visual_root, tendon, Vector3(side * 0.31, -0.28, 0.16), cable)
+		tendon_part.rotation.z = side * 0.22
+		_part(visual_root, _box(Vector3(0.065, 0.11, 0.16)), Vector3(side * 0.31, -0.06, -0.31), dark, Vector3(0, 0, side * 0.3))
+	for i in range(4):
+		var ridge := _part(visual_root, _box(Vector3(0.22 - float(i) * 0.025, 0.055, 0.12)), Vector3(0, 0.51 - float(i) * 0.13, 0.32), armor)
+		ridge.rotation.z = 0.12 if i % 2 == 0 else -0.12
+	for i in range(4):
+		var angle := TAU * float(i) / 4.0
+		var satellite_mesh := SphereMesh.new()
+		satellite_mesh.radius = 0.045
+		satellite_mesh.height = 0.09
+		satellite_mesh.radial_segments = 6
+		satellite_mesh.rings = 3
+		_part(visual_root, satellite_mesh, Vector3(cos(angle) * 0.29, 0.22 + sin(angle) * 0.2, -0.31), core_ring_material)
+
 func _build_attack_indicator() -> void:
 	var warning_material := _material(Color(0.88, 0.19, 0.045, 0.72), Color(0.85, 0.09, 0.015))
 	warning_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
