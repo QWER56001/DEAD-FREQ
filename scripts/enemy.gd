@@ -110,6 +110,9 @@ func _build_body() -> void:
 	core_ring.position = Vector3(0, 0.22, -0.375)
 	core_ring.material_override = core_ring_material
 	visual_root.add_child(core_ring)
+	var ring_tick_mesh := BoxMesh.new()
+	ring_tick_mesh.size = Vector3(0.075, 0.045, 0.045)
+	_part(core_ring, ring_tick_mesh, Vector3(0.2, 0, 0), core_ring_material)
 
 	var visor := _box(Vector3(0.34, 0.045, 0.035))
 	_part(visual_root, visor, Vector3(0, 0.47, -0.24), armor)
