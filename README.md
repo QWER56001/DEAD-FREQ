@@ -5,12 +5,13 @@ A retro-CGI biomechanical arena FPS prototype built for Godot 4.8.
 ## Current prototype
 
 - First-person movement, jump and dash
-- Hitscan weapon with recoil, muzzle flash and shot traces
+- Resonance carbine with layered receiver, vented barrel, visible capacitor coil, recoil, muzzle flash and shot traces
 - Resonance combo: consecutive direct hits build charge; misses break the chain
 - Resonance Overdrive: full charge temporarily increases weapon fire rate and damage
 - Echo decoy: replays the last 2.4 seconds of movement and draws nearby Sentinels away from the player
 - Deflect: a short timed parry against a Sentinel's clearly telegraphed close-range strike; successful deflects briefly stagger it
 - Sentinels use a hovering low-poly biomechanical silhouette with a rotating eye ring, three orbiting armor fins and an animated frontal core
+- Sentinel attack telegraphs use an expanding ground ring; health bars appear briefly after taking damage
 - Attack wind-ups show a ground warning ring; enemy health bars appear briefly after taking damage
 - Round-based incursions with a short intermission
 - Enemies gain health and pressure as incursions advance
@@ -21,7 +22,7 @@ A retro-CGI biomechanical arena FPS prototype built for Godot 4.8.
 - Low-resolution color quantization, dithering, scanlines and restrained vignette
 - Subtle first-person movement bob, weapon sway, recoil and a camera-space Deflect timing ring
 - Sentinel hover, orbit, wind-up, strike, hit reaction and defeat animations
-- Suspended reactor gantry with rotating rings, floor inlays, recessed wall panels and two-tone practical lighting
+- Suspended reactor gantry with rotating rings and a pulsing core, floor inlays, recessed wall panels and two-tone practical lighting
 
 ## Controls
 
