@@ -29,6 +29,7 @@ A retro-CGI biomechanical arena FPS prototype built for Godot 4.8.
 - Procedural weapon, dash, Echo, deflect, impact and reactor ambience audio; enemy warning and defeat sounds are spatialized in 3D
 - Pause menu with Resume, Restart, Exit, master-volume slider and persistent virtual-control toggle
 - Adaptive mobile touch layer: left virtual joystick, right-side drag camera look, jump, dash and Echo buttons, plus a pause shortcut
+- Touchscreen HUD layout keeps health and status readouts clear of the virtual controls, with compact bottom-center indicators and responsive resizing
 - Touch controls auto-enable on touch-capable devices and can be toggled from the pause menu; the pause shortcut remains available when the rest of the overlay is hidden
 
 ## Controls
