@@ -27,6 +27,7 @@ var damage_overlay: ColorRect
 var reactor_root: Node3D
 var reactor_inner_ring: MeshInstance3D
 var reactor_core: MeshInstance3D
+var reactor_marker: MeshInstance3D
 var reactor_clock := 0.0
 
 var wave := 0
@@ -79,7 +80,7 @@ func _build_arena() -> void:
 	var cyan := _mat(Color(0.08, 0.34, 0.32), Color(0.035, 0.48, 0.42), 0.5)
 
 	# One architectural footprint: a heavy floor, an upper service ring and four structural corners.
-	_box(Vector3(0, -0.55, 0), Vector3(36, 1, 36), concrete)
+	_box(Vector3(0, -0.5, 0), Vector3(36, 1, 36), concrete)
 	_box(Vector3(0, 6.35, 0), Vector3(36, 0.35, 36), dark_metal)
 
 	# Floor plates and seams are deliberately grouped into broad lanes, not a random grid.
@@ -138,6 +139,8 @@ func _build_arena() -> void:
 	_mesh_torus(Vector3.ZERO, 3.9, 3.72, dark_metal, Vector3(PI / 2.0, 0, 0), reactor_root)
 	reactor_inner_ring = _mesh_torus(Vector3(0, -0.2, 0), 2.8, 2.67, amber, Vector3(PI / 2.0, 0, 0), reactor_root)
 	_mesh_torus(Vector3(0, -0.42, 0), 1.8, 1.68, edge_metal, Vector3(PI / 2.0, 0, 0), reactor_root)
+	reactor_marker = _mesh_box(Vector3(2.82, -0.2, 0), Vector3(0.42, 0.25, 0.34), cyan, reactor_root)
+	_mesh_box(Vector3(-2.82, -0.2, 0), Vector3(0.22, 0.18, 0.18), amber, reactor_root)
 	for i in range(8):
 		var angle := TAU * float(i) / 8.0
 		var x := cos(angle)
@@ -222,7 +225,7 @@ func _update_reactor(delta: float) -> void:
 	if not is_instance_valid(reactor_root):
 		return
 	reactor_clock += delta
-	reactor_root.rotation.y += delta * 0.045
+	reactor_root.rotation.y += delta * 0.075
 	if is_instance_valid(reactor_inner_ring):
 		reactor_inner_ring.rotation.y -= delta * 0.16
 	if is_instance_valid(reactor_core):
