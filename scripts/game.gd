@@ -65,73 +65,169 @@ func _mat(color: Color, emission: Color = Color.BLACK, roughness: float = 0.82) 
 	return material
 
 func _build_arena() -> void:
-	_box(Vector3(0, -0.55, 0), Vector3(36, 1, 36), _mat(Color(0.105, 0.12, 0.125)))
+	var concrete := _mat(Color(0.075, 0.09, 0.095), Color.BLACK, 0.96)
+	var raised_metal := _mat(Color(0.18, 0.21, 0.21), Color.BLACK, 0.72)
+	var edge_metal := _mat(Color(0.32, 0.34, 0.31), Color.BLACK, 0.62)
+	var dark_metal := _mat(Color(0.035, 0.045, 0.05), Color.BLACK, 0.5)
+	var amber := _mat(Color(0.62, 0.16, 0.055), Color(0.52, 0.055, 0.012), 0.5)
+	var cyan := _mat(Color(0.08, 0.34, 0.32), Color(0.035, 0.48, 0.42), 0.5)
+
+	# One architectural footprint: a heavy floor, an upper service ring and four structural corners.
+	_box(Vector3(0, -0.55, 0), Vector3(36, 1, 36), concrete)
+	_box(Vector3(0, 6.35, 0), Vector3(36, 0.35, 36), dark_metal)
+
+	# Floor plates and seams are deliberately grouped into broad lanes, not a random grid.
+	for i in range(9):
+		var lane := -16.0 + float(i) * 4.0
+		_mesh_box(Vector3(lane, 0.012, 0), Vector3(0.035, 0.018, 33.0), edge_metal)
+		_mesh_box(Vector3(0, 0.013, lane), Vector3(33.0, 0.018, 0.035), edge_metal)
+		_mesh_box(Vector3(lane, 0.018, -16.4), Vector3(2.6, 0.025, 0.16), dark_metal)
+		_mesh_box(Vector3(lane, 0.018, 16.4), Vector3(2.6, 0.025, 0.16), dark_metal)
+
+	# A double inlaid ring creates a central combat landmark without blocking the route.
+	_mesh_torus(Vector3(0, 0.035, 0), 5.25, 5.12, edge_metal, Vector3(PI / 2.0, 0, 0))
+	_mesh_torus(Vector3(0, 0.04, 0), 4.82, 4.74, amber, Vector3(PI / 2.0, 0, 0))
 	for i in range(12):
-		var x := -16.0 + float(i) * 32.0 / 11.0
-		_mesh_box(Vector3(x, 0.012, 0), Vector3(0.035, 0.018, 34), _mat(Color(0.23, 0.26, 0.25)))
-		var z := -16.0 + float(i) * 32.0 / 11.0
-		_mesh_box(Vector3(0, 0.014, z), Vector3(34, 0.018, 0.035), _mat(Color(0.23, 0.26, 0.25)))
-	for x in [-18.0, 18.0]:
-		_box(Vector3(x, 3.2, 0), Vector3(1, 6.4, 36), _mat(Color(0.13, 0.15, 0.15)))
-	for z in [-18.0, 18.0]:
-		_box(Vector3(0, 3.2, z), Vector3(36, 6.4, 1), _mat(Color(0.13, 0.15, 0.15)))
-	for i in range(17):
-		var t := -16.0 + float(i) * 2.0
-		for side in [-1.0, 1.0]:
-			_mesh_box(Vector3(side * 17.35, 3.0, t), Vector3(0.22, 5.8, 0.22), _mat(Color(0.24, 0.27, 0.26)))
-			_mesh_box(Vector3(t, 3.0, side * 17.35), Vector3(0.22, 5.8, 0.22), _mat(Color(0.24, 0.27, 0.26)))
+		var angle := TAU * float(i) / 12.0
+		var point := Vector3(cos(angle) * 5.5, 0.035, sin(angle) * 5.5)
+		var marker := _mesh_box(point, Vector3(0.75, 0.025, 0.11), amber)
+		marker.rotation.y = -angle
+
+	# Large corner supports; the pale bands are the arena's readable navigation markers.
+	for x in [-15.5, 15.5]:
+		for z in [-15.5, 15.5]:
+			_box(Vector3(x, 2.6, z), Vector3(2.1, 5.2, 2.1), raised_metal)
+			_mesh_box(Vector3(x, 4.65, z), Vector3(2.18, 0.18, 2.18), edge_metal)
+			_mesh_box(Vector3(x, 1.05, z), Vector3(2.25, 0.16, 2.25), dark_metal)
+			_mesh_box(Vector3(x, 3.2, z - 1.07), Vector3(1.35, 0.09, 0.035), cyan)
+
+	# Four chest-high obstacles make the arena playable, with contrasting upper caps.
 	for x in [-7.0, 7.0]:
 		for z in [-7.0, 7.0]:
-			_box(Vector3(x, 2.2, z), Vector3(1.7, 4.4, 1.7), _mat(Color(0.19, 0.21, 0.205)))
-			_mesh_box(Vector3(x, 4.45, z), Vector3(2.0, 0.12, 2.0), _mat(Color(0.38, 0.12, 0.075), Color(0.55, 0.045, 0.015)))
-			_mesh_box(Vector3(x, 1.0, z), Vector3(1.9, 0.12, 1.9), _mat(Color(0.3, 0.32, 0.29)))
-	for z in [-11.0, 11.0]:
-		_mesh_box(Vector3(0, 5.7, z), Vector3(25, 0.32, 0.42), _mat(Color(0.17, 0.19, 0.19)))
-		for x in [-10.0, -5.0, 0.0, 5.0, 10.0]:
-			_mesh_box(Vector3(x, 5.45, z), Vector3(0.16, 0.5, 0.16), _mat(Color(0.3, 0.31, 0.28)))
-	for i in range(14):
-		var angle := randf() * TAU
-		var radius := randf_range(12.0, 16.0)
+			_box(Vector3(x, 1.8, z), Vector3(1.55, 3.6, 1.55), raised_metal)
+			_mesh_box(Vector3(x, 3.66, z), Vector3(1.75, 0.12, 1.75), amber)
+			_mesh_box(Vector3(x, 0.12, z), Vector3(1.7, 0.12, 1.7), dark_metal)
+			for side in [-1.0, 1.0]:
+				_mesh_box(Vector3(x + side * 0.79, 1.8, z), Vector3(0.045, 2.7, 0.8), edge_metal)
+
+	# Wall recesses and light strips make the room feel constructed instead of boxed in.
+	for i in range(7):
+		var t := -12.0 + float(i) * 4.0
+		for side in [-1.0, 1.0]:
+			_mesh_box(Vector3(t, 3.5, side * 17.43), Vector3(2.5, 3.2, 0.12), dark_metal)
+			_mesh_box(Vector3(t, 5.28, side * 17.34), Vector3(2.2, 0.08, 0.08), amber)
+			_mesh_box(Vector3(side * 17.43, 3.5, t), Vector3(0.12, 3.2, 2.5), dark_metal)
+			_mesh_box(Vector3(side * 17.34, 5.28, t), Vector3(0.08, 0.08, 2.2), cyan)
+
+	# A suspended reactor gantry ties the four walls together.
+	for x in [-12.0, 0.0, 12.0]:
+		_mesh_box(Vector3(x, 5.92, 0), Vector3(0.24, 0.32, 30.0), edge_metal)
+	for z in [-12.0, 0.0, 12.0]:
+		_mesh_box(Vector3(0, 5.92, z), Vector3(30.0, 0.32, 0.24), edge_metal)
+
+	var reactor := Node3D.new()
+	reactor.name = "SuspendedReactor"
+	reactor.position = Vector3(0, 4.9, 0)
+	add_child(reactor)
+	var outer_ring := _mesh_torus(Vector3.ZERO, 3.9, 3.72, dark_metal, Vector3(PI / 2.0, 0, 0), reactor)
+	var inner_ring := _mesh_torus(Vector3(0, -0.2, 0), 2.8, 2.67, amber, Vector3(PI / 2.0, 0, 0), reactor)
+	_mesh_torus(Vector3(0, -0.42, 0), 1.8, 1.68, edge_metal, Vector3(PI / 2.0, 0, 0), reactor)
+	for i in range(8):
+		var angle := TAU * float(i) / 8.0
+		var x := cos(angle)
+		var z := sin(angle)
+		var brace := _mesh_box(Vector3(x * 3.78, -0.1, z * 3.78), Vector3(0.13, 0.55, 0.13), raised_metal, reactor)
+		brace.rotation.y = -angle
+		_mesh_box(Vector3(x * 2.95, -0.2, z * 2.95), Vector3(0.38, 0.12, 0.2), cyan, reactor)
+	# The hanging core is thin enough to preserve sight lines below the gantry.
+	var core_mesh := CylinderMesh.new()
+	core_mesh.top_radius = 0.28
+	core_mesh.bottom_radius = 0.48
+	core_mesh.height = 1.2
+	core_mesh.radial_segments = 6
+	var core := MeshInstance3D.new()
+	core.mesh = core_mesh
+	core.position = Vector3(0, -1.02, 0)
+	core.material_override = amber
+	reactor.add_child(core)
+	_mesh_torus(Vector3(0, -1.02, 0), 0.62, 0.54, cyan, Vector3(PI / 2.0, 0, 0), reactor)
+
+	# Organic growth is concentrated at the perimeter and feeds back into the structure.
+	for i in range(18):
+		var angle := TAU * float(i) / 18.0
+		var radius := randf_range(13.0, 16.1)
 		var point := Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
-		var stalk := _mesh_box(point + Vector3(0, randf_range(0.6, 1.4), 0), Vector3(0.16, randf_range(1.0, 2.6), 0.16), _mat(Color(0.25, 0.12, 0.1), Color(0.18, 0.018, 0.008)))
-		stalk.rotation.y = angle
-		var node := MeshInstance3D.new()
-		var sphere := SphereMesh.new()
-		sphere.radius = randf_range(0.18, 0.34)
-		sphere.height = sphere.radius * 2.0
-		node.mesh = sphere
-		node.material_override = _mat(Color(0.52, 0.16, 0.09), Color(0.4, 0.025, 0.008))
-		node.position = point + Vector3(0, randf_range(1.5, 3.0), 0)
-		add_child(node)
+		var stalk_height := randf_range(0.8, 2.0)
+		var stalk := _mesh_box(point + Vector3(0, stalk_height * 0.5, 0), Vector3(0.13, stalk_height, 0.13), _mat(Color(0.2, 0.09, 0.07), Color(0.16, 0.018, 0.007)), self)
+		stalk.rotation.z = cos(angle) * 0.18
+		var growth := MeshInstance3D.new()
+		var growth_mesh := SphereMesh.new()
+		growth_mesh.radius = randf_range(0.16, 0.3)
+		growth_mesh.height = growth_mesh.radius * 1.7
+		growth_mesh.radial_segments = 6
+		growth_mesh.rings = 4
+		growth.mesh = growth_mesh
+		growth.material_override = amber
+		growth.position = point + Vector3(0, stalk_height + 0.1, 0)
+		add_child(growth)
+
+	# Directional fill + fixed orange/cyan practicals: avoid a flat single-colour wash.
 	var key_light := DirectionalLight3D.new()
 	key_light.rotation_degrees = Vector3(-58, -32, 0)
-	key_light.light_energy = 0.42
+	key_light.light_energy = 0.52
+	key_light.light_color = Color(0.78, 0.82, 0.78)
 	key_light.shadow_enabled = true
 	add_child(key_light)
-	for point in [Vector3(-12, 4.8, -12), Vector3(12, 4.8, -12), Vector3(-12, 4.8, 12), Vector3(12, 4.8, 12)]:
+	for point in [Vector3(-12, 4.7, -12), Vector3(12, 4.7, -12), Vector3(-12, 4.7, 12), Vector3(12, 4.7, 12)]:
 		var light := OmniLight3D.new()
 		light.position = point
-		light.light_color = Color(0.82, 0.32, 0.18)
-		light.light_energy = 1.25
-		light.omni_range = 9.0
+		light.light_color = Color(0.95, 0.32, 0.16)
+		light.light_energy = 1.05
+		light.omni_range = 8.0
 		light.shadow_enabled = false
 		add_child(light)
+	var fill_light := OmniLight3D.new()
+	fill_light.position = Vector3(0, 5.2, 0)
+	fill_light.light_color = Color(0.12, 0.62, 0.58)
+	fill_light.light_energy = 0.7
+	fill_light.omni_range = 11.0
+	fill_light.shadow_enabled = false
+	add_child(fill_light)
+
 	var world := WorldEnvironment.new()
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color(0.018, 0.022, 0.025)
+	environment.background_color = Color(0.012, 0.018, 0.02)
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.22, 0.25, 0.25)
-	environment.ambient_light_energy = 0.48
+	environment.ambient_light_color = Color(0.2, 0.23, 0.23)
+	environment.ambient_light_energy = 0.42
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.glow_enabled = true
-	environment.glow_intensity = 0.35
+	environment.glow_intensity = 0.38
+	environment.glow_strength = 0.85
 	environment.fog_enabled = true
-	environment.fog_light_color = Color(0.12, 0.14, 0.14)
-	environment.fog_density = 0.012
+	environment.fog_light_color = Color(0.09, 0.12, 0.12)
+	environment.fog_density = 0.009
 	world.environment = environment
 	add_child(world)
 	_add_retro_post()
+
+func _mesh_torus(pos: Vector3, outer_radius: float, inner_radius: float, material: Material, rot: Vector3 = Vector3.ZERO, parent: Node3D = null) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	var mesh := TorusMesh.new()
+	mesh.outer_radius = outer_radius
+	mesh.inner_radius = inner_radius
+	mesh.rings = 28
+	mesh.ring_segments = 8
+	instance.mesh = mesh
+	instance.material_override = material
+	instance.position = pos
+	instance.rotation = rot
+	if parent == null:
+		add_child(instance)
+	else:
+		parent.add_child(instance)
+	return instance
 
 func _mesh_box(pos: Vector3, size: Vector3, material: Material) -> MeshInstance3D:
 	var instance := MeshInstance3D.new()
