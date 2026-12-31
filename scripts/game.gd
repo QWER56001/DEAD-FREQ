@@ -128,7 +128,7 @@ func _build_upper_deck(deck_material: Material, trim_material: Material, dark_ma
 	for side in [-1.0, 1.0]:
 		var ramp_rotation = -ramp_angle * side
 		var ramp_z = 10.15 * side
-		_ramp_box(Vector3(0, ramp_center_y, ramp_z), Vector3(6.6, 0.28, ramp_length), Vector3(ramp_rotation, 0, 0), deck_material)
+		_ramp_box(Vector3(0, ramp_center_y, ramp_z), Vector3(6.6, 0.28, ramp_length), Vector3(ramp_rotation, 0, 0), deck_material, true)
 		for edge in [-1.0, 1.0]:
 			_ramp_box(Vector3(edge * 3.28, ramp_center_y + 0.28, ramp_z), Vector3(0.18, 0.72, ramp_length), Vector3(ramp_rotation, 0, 0), dark_material)
 			_ramp_box(Vector3(edge * 3.28, ramp_center_y + 0.64, ramp_z), Vector3(0.24, 0.09, ramp_length), Vector3(ramp_rotation, 0, 0), trim_material)
@@ -157,8 +157,10 @@ func _build_upper_deck(deck_material: Material, trim_material: Material, dark_ma
 	_mesh_box(Vector3(-11.0, deck_top + 0.035, 14.34), Vector3(6.0, 0.07, 0.14), amber_material)
 	_mesh_box(Vector3(11.0, deck_top + 0.035, 14.34), Vector3(6.0, 0.07, 0.14), amber_material)
 
-func _ramp_box(pos: Vector3, size: Vector3, rotation: Vector3, material: Material) -> void:
+func _ramp_box(pos: Vector3, size: Vector3, rotation: Vector3, material: Material, navigation_surface: bool = false) -> void:
 	var body := StaticBody3D.new()
+	if navigation_surface:
+		body.add_to_group("navigation_ramp")
 	body.position = pos
 	body.rotation = rotation
 	var mesh_instance := MeshInstance3D.new()
