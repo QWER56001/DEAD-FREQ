@@ -18,10 +18,15 @@ var attack_warning := false
 var player: CharacterBody3D
 
 var core_material: StandardMaterial3D
+var core_ring_material: StandardMaterial3D
 var health_fill: MeshInstance3D
+var health_bar_root: Node3D
+var attack_ring: MeshInstance3D
 var visual_root: Node3D
 var orbit_root: Node3D
+var core_ring: MeshInstance3D
 var anim_time := 0.0
+var health_bar_timer := 0.0
 var hit_reaction_timer := 0.0
 var is_defeated := false
 
@@ -42,6 +47,7 @@ func _ready() -> void:
 	add_child(collision)
 	_build_body()
 	_build_health_bar()
+	_build_attack_indicator()
 	player = get_tree().current_scene.get_node_or_null("Player") as CharacterBody3D
 
 func _material(color: Color, glow: Color = Color.BLACK) -> StandardMaterial3D:
@@ -92,6 +98,19 @@ func _build_body() -> void:
 	lens_mesh.height = 0.22
 	_part(visual_root, lens_mesh, Vector3(0, 0.22, -0.36), core_material)
 
+	core_ring_material = _material(Color(0.08, 0.55, 0.5), Color(0.05, 0.62, 0.56))
+	core_ring_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var eye_ring_mesh := TorusMesh.new()
+	eye_ring_mesh.inner_radius = 0.18
+	eye_ring_mesh.outer_radius = 0.225
+	eye_ring_mesh.rings = 20
+	eye_ring_mesh.ring_segments = 6
+	core_ring = MeshInstance3D.new()
+	core_ring.mesh = eye_ring_mesh
+	core_ring.position = Vector3(0, 0.22, -0.375)
+	core_ring.material_override = core_ring_material
+	visual_root.add_child(core_ring)
+
 	var visor := _box(Vector3(0.34, 0.045, 0.035))
 	_part(visual_root, visor, Vector3(0, 0.47, -0.24), armor)
 
@@ -127,10 +146,29 @@ func _build_body() -> void:
 	_part(visual_root, antenna_tip, Vector3(0, 0.91, 0), core_material)
 	_part(visual_root, _box(Vector3(0.18, 0.23, 0.16)), Vector3(0, 0.08, 0.32), dark)
 
+func _build_attack_indicator() -> void:
+	var warning_material := _material(Color(0.88, 0.19, 0.045, 0.72), Color(0.85, 0.09, 0.015))
+	warning_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	warning_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var warning_mesh := TorusMesh.new()
+	warning_mesh.inner_radius = 2.34
+	warning_mesh.outer_radius = 2.48
+	warning_mesh.rings = 28
+	warning_mesh.ring_segments = 6
+	attack_ring = MeshInstance3D.new()
+	attack_ring.name = "AttackWarningRing"
+	attack_ring.mesh = warning_mesh
+	attack_ring.material_override = warning_material
+	attack_ring.position = Vector3(0, -0.76, 0)
+	attack_ring.rotation.x = PI / 2.0
+	attack_ring.visible = false
+	add_child(attack_ring)
+
 func _build_health_bar() -> void:
-	var bar_root := Node3D.new()
-	bar_root.position = Vector3(0, 1.43, 0)
-	add_child(bar_root)
+	health_bar_root = Node3D.new()
+	health_bar_root.position = Vector3(0, 1.43, 0)
+	health_bar_root.visible = false
+	add_child(health_bar_root)
 
 	var background_material := _material(Color(0.02, 0.025, 0.027))
 	background_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -145,7 +183,7 @@ func _build_health_bar() -> void:
 	var background := MeshInstance3D.new()
 	background.mesh = background_mesh
 	background.material_override = background_material
-	bar_root.add_child(background)
+	health_bar_root.add_child(background)
 
 	var fill_mesh := QuadMesh.new()
 	fill_mesh.size = Vector2(0.84, 0.05)
@@ -153,7 +191,7 @@ func _build_health_bar() -> void:
 	health_fill.mesh = fill_mesh
 	health_fill.material_override = fill_material
 	health_fill.position = Vector3(0, 0, 0.008)
-	bar_root.add_child(health_fill)
+	health_bar_root.add_child(health_fill)
 	_update_health_bar()
 
 func _update_health_bar() -> void:
@@ -173,6 +211,9 @@ func _physics_process(delta: float) -> void:
 	anim_time += delta
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 	hit_reaction_timer = maxf(0.0, hit_reaction_timer - delta)
+	health_bar_timer = maxf(0.0, health_bar_timer - delta)
+	if is_instance_valid(health_bar_root) and health_bar_timer <= 0.0:
+		health_bar_root.visible = false
 
 	if is_instance_valid(visual_root):
 		var winding_up := attack_state == AttackState.WINDUP
@@ -181,9 +222,13 @@ func _physics_process(delta: float) -> void:
 		var windup_pulse := 0.035 * sin(anim_time * 23.0) if winding_up else 0.0
 		var hit_pulse := 0.085 * clampf(hit_reaction_timer / 0.16, 0.0, 1.0)
 		visual_root.scale = Vector3.ONE * (1.0 + windup_pulse + hit_pulse)
-		visual_root.rotation.z = sin(anim_time * 38.0) * 0.045 * clampf(hit_reaction_timer / 0.16, 0.0, 1.0)
+		var attack_lean := -0.12 if winding_up else (0.18 if attack_state == AttackState.RECOVERY and recovery_timer > 0.25 else 0.0)
+		visual_root.rotation.x = lerpf(visual_root.rotation.x, attack_lean, delta * 9.0)
+		visual_root.rotation.z = lerpf(visual_root.rotation.z, sin(anim_time * 38.0) * 0.045 * clampf(hit_reaction_timer / 0.16, 0.0, 1.0), delta * 13.0)
+	if is_instance_valid(core_ring):
+		core_ring.rotation.z += delta * (2.4 if attack_state == AttackState.WINDUP else 0.8)
 	if is_instance_valid(orbit_root):
-		var spin_rate := 2.9 if attack_state == AttackState.WINDUP else 0.82
+		var spin_rate := 3.8 if attack_state == AttackState.WINDUP else 0.82
 		orbit_root.rotation.y += delta * spin_rate
 
 	var target: Node3D = player
@@ -242,6 +287,13 @@ func _physics_process(delta: float) -> void:
 		attack_warning = false
 		_chase_target(offset, delta)
 
+	if is_instance_valid(attack_ring):
+		attack_ring.visible = attack_warning
+		if attack_warning:
+			var windup_progress := 1.0 - clampf(windup_timer / 0.48, 0.0, 1.0)
+			var ring_scale := 0.62 + windup_progress * 0.38
+			attack_ring.scale = Vector3.ONE * ring_scale
+
 	velocity.y -= 20.0 * delta
 	move_and_slide()
 
@@ -255,6 +307,8 @@ func _chase_target(offset: Vector3, delta: float) -> void:
 
 func _perform_attack() -> void:
 	attack_warning = false
+	if is_instance_valid(attack_ring):
+		attack_ring.visible = false
 	attack_state = AttackState.RECOVERY
 	recovery_timer = 0.58
 	_set_core_normal()
@@ -273,6 +327,8 @@ func _perform_attack() -> void:
 			player.call("damage", attack_damage)
 
 func on_parried() -> void:
+	if is_instance_valid(attack_ring):
+		attack_ring.visible = false
 	stagger_timer = 0.62
 	hit_reaction_timer = 0.2
 	attack_state = AttackState.RECOVERY
@@ -297,6 +353,9 @@ func take_damage(amount: float) -> void:
 	if is_defeated:
 		return
 	health = maxf(0.0, health - amount)
+	health_bar_timer = 2.7
+	if is_instance_valid(health_bar_root):
+		health_bar_root.visible = true
 	stagger_timer = maxf(stagger_timer, 0.09)
 	hit_reaction_timer = 0.16
 	attack_state = AttackState.RECOVERY
@@ -305,6 +364,8 @@ func take_damage(amount: float) -> void:
 	_update_health_bar()
 	if is_instance_valid(core_material):
 		core_material.emission = Color(1.0, 0.72, 0.42) * 1.35
+	if is_instance_valid(core_ring_material):
+		core_ring_material.emission = Color(0.1, 1.0, 0.88) * 1.4
 		var flash := create_tween()
 		flash.tween_interval(0.06)
 		flash.tween_callback(_set_core_normal)
