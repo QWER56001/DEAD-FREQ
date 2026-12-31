@@ -151,8 +151,8 @@ func _build_attack_indicator() -> void:
 	warning_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	warning_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var warning_mesh := TorusMesh.new()
-	warning_mesh.inner_radius = 2.34
-	warning_mesh.outer_radius = 2.48
+	warning_mesh.inner_radius = 2.92
+	warning_mesh.outer_radius = 3.08
 	warning_mesh.rings = 28
 	warning_mesh.ring_segments = 6
 	attack_ring = MeshInstance3D.new()
@@ -348,6 +348,8 @@ func on_parried() -> void:
 func _set_core_normal() -> void:
 	if is_instance_valid(core_material):
 		core_material.emission = Color(1.0, 0.045, 0.008)
+	if is_instance_valid(core_ring_material):
+		core_ring_material.emission = Color(0.05, 0.62, 0.56)
 
 func take_damage(amount: float) -> void:
 	if is_defeated:
@@ -366,9 +368,9 @@ func take_damage(amount: float) -> void:
 		core_material.emission = Color(1.0, 0.72, 0.42) * 1.35
 	if is_instance_valid(core_ring_material):
 		core_ring_material.emission = Color(0.1, 1.0, 0.88) * 1.4
-		var flash := create_tween()
-		flash.tween_interval(0.06)
-		flash.tween_callback(_set_core_normal)
+	var flash := create_tween()
+	flash.tween_interval(0.08)
+	flash.tween_callback(_set_core_normal)
 	if health <= 0.0:
 		is_defeated = true
 		defeated.emit()
