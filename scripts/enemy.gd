@@ -586,6 +586,9 @@ func _avoid_obstacles(desired: Vector3, target: Node3D) -> Vector3:
 	var exclusions: Array[RID] = [get_rid()]
 	if target is CollisionObject3D:
 		exclusions.append((target as CollisionObject3D).get_rid())
+	for ramp_body in get_tree().get_nodes_in_group("navigation_ramp"):
+		if ramp_body is CollisionObject3D:
+			exclusions.append((ramp_body as CollisionObject3D).get_rid())
 	var probe_angles: Array[float] = [0.0, -0.42, 0.42, -0.82, 0.82, -1.18, 1.18, -1.52, 1.52]
 	var best_direction := desired
 	var best_score := -INF
