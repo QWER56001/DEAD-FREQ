@@ -102,7 +102,11 @@ func _biomass_material(base_color: Color, vein_color: Color, scale: float = 3.2)
 
 func _play_sfx(sound_name: String) -> void:
 	var manager := get_tree().current_scene.get_node_or_null("AudioManager")
-	if is_instance_valid(manager) and manager.has_method("play_sfx"):
+	if not is_instance_valid(manager):
+		return
+	if manager.has_method("play_sfx_at"):
+		manager.call("play_sfx_at", sound_name, global_position)
+	elif manager.has_method("play_sfx"):
 		manager.call("play_sfx", sound_name)
 
 func _part(parent: Node3D, mesh: Mesh, pos: Vector3, material: Material, rot: Vector3 = Vector3.ZERO) -> MeshInstance3D:
