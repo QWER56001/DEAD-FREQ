@@ -33,6 +33,8 @@ var reactor_clock := 0.0
 var weapon_label: Label
 var pause_layer: CanvasLayer
 var pause_panel: PanelContainer
+var pause_column: VBoxContainer
+var pause_title_label: Label
 var master_volume_slider: HSlider
 var sfx_volume_slider: HSlider
 var ambience_volume_slider: HSlider
@@ -842,140 +844,114 @@ func _build_pause_menu() -> void:
 	add_child(pause_layer)
 
 	var shade := ColorRect.new()
+	shade.name = "PauseShade"
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	shade.color = Color(0.008, 0.014, 0.016, 0.88)
+	shade.color = Color(0.008, 0.014, 0.016, 0.9)
 	shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	pause_layer.add_child(shade)
 
 	pause_panel = PanelContainer.new()
+	pause_panel.name = "PausePanel"
 	pause_panel.set_anchors_preset(Control.PRESET_CENTER)
-	pause_panel.position = Vector2(-220, -265)
-	pause_panel.size = Vector2(440, 530)
-	pause_panel.custom_minimum_size = Vector2(440, 530)
+	pause_panel.custom_minimum_size = Vector2.ZERO
 	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.025, 0.04, 0.043, 0.98)
+	panel_style.bg_color = Color(0.025, 0.04, 0.043, 0.99)
 	panel_style.border_color = Color(0.16, 0.68, 0.62, 0.9)
 	panel_style.set_border_width_all(1)
 	panel_style.border_width_left = 4
-	panel_style.set_corner_radius_all(3)
-	panel_style.content_margin_left = 28.0
-	panel_style.content_margin_right = 28.0
-	panel_style.content_margin_top = 26.0
-	panel_style.content_margin_bottom = 24.0
+	panel_style.set_corner_radius_all(4)
+	panel_style.content_margin_left = 20.0
+	panel_style.content_margin_right = 20.0
+	panel_style.content_margin_top = 18.0
+	panel_style.content_margin_bottom = 18.0
 	pause_panel.add_theme_stylebox_override("panel", panel_style)
 	pause_layer.add_child(pause_panel)
 
 	var pause_scroll := ScrollContainer.new()
+	pause_scroll.name = "PauseScroll"
 	pause_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pause_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pause_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	pause_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	pause_panel.add_child(pause_scroll)
 
-	var column := VBoxContainer.new()
-	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	column.add_theme_constant_override("separation", 13)
-	pause_scroll.add_child(column)
+	pause_column = VBoxContainer.new()
+	pause_column.name = "PauseContent"
+	pause_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pause_column.add_theme_constant_override("separation", 9)
+	pause_scroll.add_child(pause_column)
 
-	var title := Label.new()
-	title.text = "SYSTEM PAUSED"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 26)
-	title.add_theme_color_override("font_color", Color(0.82, 0.94, 0.87))
-	column.add_child(title)
+	pause_title_label = Label.new()
+	pause_title_label.text = "SYSTEM PAUSED"
+	pause_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pause_title_label.add_theme_font_size_override("font_size", 24)
+	pause_title_label.add_theme_color_override("font_color", Color(0.82, 0.94, 0.87))
+	pause_column.add_child(pause_title_label)
 
 	var subtitle := Label.new()
 	subtitle.text = "REACTOR BAY  /  SESSION SUSPENDED"
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	subtitle.add_theme_font_size_override("font_size", 10)
+	subtitle.add_theme_font_size_override("font_size", 9)
 	subtitle.add_theme_color_override("font_color", Color(0.32, 0.72, 0.66))
-	column.add_child(subtitle)
+	pause_column.add_child(subtitle)
 
 	var divider_line := ColorRect.new()
 	divider_line.custom_minimum_size = Vector2(0, 1)
 	divider_line.color = Color(0.16, 0.42, 0.39, 0.8)
-	column.add_child(divider_line)
+	pause_column.add_child(divider_line)
 
 	var resume_button := Button.new()
 	resume_button.text = "RESUME  /  ESC"
-	resume_button.custom_minimum_size = Vector2(0, 44)
+	resume_button.custom_minimum_size = Vector2(0, 42)
+	resume_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	resume_button.pressed.connect(_resume_game)
-	column.add_child(resume_button)
+	_style_pause_button(resume_button, true)
+	pause_column.add_child(resume_button)
 
 	var restart_button := Button.new()
 	restart_button.text = "RESTART RUN"
-	restart_button.custom_minimum_size = Vector2(0, 42)
+	restart_button.custom_minimum_size = Vector2(0, 40)
+	restart_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	restart_button.pressed.connect(_restart_run)
-	column.add_child(restart_button)
+	_style_pause_button(restart_button)
+	pause_column.add_child(restart_button)
 
 	touch_controls_check = CheckButton.new()
-	touch_controls_check.text = "VIRTUAL JOYSTICK / TOUCH UI"
+	touch_controls_check.text = "VIRTUAL TOUCH CONTROLS"
 	touch_controls_check.button_pressed = touch_controls_enabled
+	touch_controls_check.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	touch_controls_check.add_theme_font_size_override("font_size", 11)
 	touch_controls_check.toggled.connect(_on_touch_controls_toggled)
-	column.add_child(touch_controls_check)
+	pause_column.add_child(touch_controls_check)
 
-	var volume_title := Label.new()
-	volume_title.text = "MASTER OUTPUT"
-	volume_title.add_theme_font_size_override("font_size", 11)
-	volume_title.add_theme_color_override("font_color", Color(0.7, 0.82, 0.77))
-	column.add_child(volume_title)
+	var audio_heading := Label.new()
+	audio_heading.text = "AUDIO MIX"
+	audio_heading.add_theme_font_size_override("font_size", 10)
+	audio_heading.add_theme_color_override("font_color", Color(0.32, 0.72, 0.66))
+	pause_column.add_child(audio_heading)
 
-	master_volume_slider = HSlider.new()
-	master_volume_slider.min_value = 0.0
-	master_volume_slider.max_value = 1.0
-	master_volume_slider.step = 0.01
-	master_volume_slider.custom_minimum_size = Vector2(0, 24)
-	var master_bus := AudioServer.get_bus_index("Master")
-	master_volume_slider.value = db_to_linear(AudioServer.get_bus_volume_db(master_bus)) if master_bus >= 0 else 0.8
-	master_volume_slider.value_changed.connect(_on_master_volume_changed)
-	column.add_child(master_volume_slider)
-
-	var volume_hint := Label.new()
-	volume_hint.text = "GLOBAL OUTPUT LEVEL"
-	volume_hint.add_theme_font_size_override("font_size", 9)
-	volume_hint.add_theme_color_override("font_color", Color(0.4, 0.53, 0.5))
-	column.add_child(volume_hint)
-
-	var sfx_title := Label.new()
-	sfx_title.text = "SOUND EFFECTS"
-	sfx_title.add_theme_font_size_override("font_size", 11)
-	sfx_title.add_theme_color_override("font_color", Color(0.7, 0.82, 0.77))
-	column.add_child(sfx_title)
-
-	sfx_volume_slider = HSlider.new()
-	sfx_volume_slider.min_value = 0.0
-	sfx_volume_slider.max_value = 1.0
-	sfx_volume_slider.step = 0.01
-	sfx_volume_slider.custom_minimum_size = Vector2(0, 24)
-	sfx_volume_slider.value = _load_audio_setting("sfx_volume", 0.82)
-	sfx_volume_slider.value_changed.connect(_on_sfx_volume_changed)
-	column.add_child(sfx_volume_slider)
-
-	var ambience_title := Label.new()
-	ambience_title.text = "AMBIENCE / BACKGROUND SCORE"
-	ambience_title.add_theme_font_size_override("font_size", 11)
-	ambience_title.add_theme_color_override("font_color", Color(0.7, 0.82, 0.77))
-	column.add_child(ambience_title)
-
-	ambience_volume_slider = HSlider.new()
-	ambience_volume_slider.min_value = 0.0
-	ambience_volume_slider.max_value = 1.0
-	ambience_volume_slider.step = 0.01
-	ambience_volume_slider.custom_minimum_size = Vector2(0, 24)
-	ambience_volume_slider.value = _load_audio_setting("ambience_volume", 0.78)
-	ambience_volume_slider.value_changed.connect(_on_ambience_volume_changed)
-	column.add_child(ambience_volume_slider)
+	master_volume_slider = _add_pause_audio_row(pause_column, "MASTER", _current_master_volume(), _on_master_volume_changed)
+	sfx_volume_slider = _add_pause_audio_row(pause_column, "SOUND FX", _load_audio_setting("sfx_volume", 0.82), _on_sfx_volume_changed)
+	ambience_volume_slider = _add_pause_audio_row(pause_column, "AMBIENCE", _load_audio_setting("ambience_volume", 0.78), _on_ambience_volume_changed)
 
 	var exit_button := Button.new()
 	exit_button.text = "EXIT GAME"
 	exit_button.custom_minimum_size = Vector2(0, 38)
+	exit_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	exit_button.pressed.connect(_exit_game)
-	column.add_child(exit_button)
+	_style_pause_button(exit_button)
+	pause_column.add_child(exit_button)
 
 	var controls := Label.new()
-	controls.text = "WASD / TOUCH STICK MOVE   /   JUMP   /   DASH   /   ECHO"
+	controls.name = "PauseControlsHint"
+	controls.text = "WASD MOVE  ·  MOUSE LOOK  ·  SPACE JUMP  ·  SHIFT DASH  ·  E ECHO"
+	if DisplayServer.is_touchscreen_available():
+		controls.text = "STICK MOVE  ·  SWIPE LOOK  ·  JUMP  ·  DASH  ·  ECHO"
 	controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	controls.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	controls.add_theme_font_size_override("font_size", 9)
 	controls.add_theme_color_override("font_color", Color(0.45, 0.56, 0.53))
-	column.add_child(controls)
+	pause_column.add_child(controls)
 
 	pause_layer.visible = false
 	_on_master_volume_changed(master_volume_slider.value)
@@ -984,16 +960,75 @@ func _build_pause_menu() -> void:
 	get_viewport().size_changed.connect(_layout_pause_menu)
 	_layout_pause_menu()
 
+
+func _current_master_volume() -> float:
+	var master_bus := AudioServer.get_bus_index("Master")
+	if master_bus < 0:
+		return 0.8
+	return clampf(db_to_linear(AudioServer.get_bus_volume_db(master_bus)), 0.0, 1.0)
+
+
+func _add_pause_audio_row(parent: VBoxContainer, title_text: String, initial_value: float, callback: Callable) -> HSlider:
+	var row := HBoxContainer.new()
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_theme_constant_override("separation", 12)
+	parent.add_child(row)
+
+	var title := Label.new()
+	title.text = title_text
+	title.custom_minimum_size = Vector2(94, 0)
+	title.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 10)
+	title.add_theme_color_override("font_color", Color(0.7, 0.82, 0.77))
+	row.add_child(title)
+
+	var slider := HSlider.new()
+	slider.min_value = 0.0
+	slider.max_value = 1.0
+	slider.step = 0.01
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.custom_minimum_size = Vector2(80, 28)
+	slider.value = initial_value
+	slider.value_changed.connect(callback)
+	row.add_child(slider)
+	return slider
+
+
+func _style_pause_button(button: Button, accent: bool = false) -> void:
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.06, 0.14, 0.14, 0.95) if accent else Color(0.045, 0.065, 0.067, 0.96)
+	normal.border_color = Color(0.16, 0.68, 0.62, 0.8) if accent else Color(0.2, 0.31, 0.3, 0.75)
+	normal.set_border_width_all(1)
+	normal.set_corner_radius_all(3)
+	normal.content_margin_top = 8.0
+	normal.content_margin_bottom = 8.0
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color(0.09, 0.23, 0.21, 1.0) if accent else Color(0.075, 0.12, 0.12, 1.0)
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color(0.12, 0.3, 0.27, 1.0)
+	button.add_theme_stylebox_override("normal", normal)
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_stylebox_override("pressed", pressed)
+	button.add_theme_color_override("font_color", Color(0.88, 0.96, 0.9))
+	button.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0))
+	button.add_theme_font_size_override("font_size", 12)
+
+
 func _layout_pause_menu() -> void:
 	if not is_instance_valid(pause_panel):
 		return
 	var viewport_size := get_viewport().get_visible_rect().size
-	var panel_width := minf(440.0, maxf(220.0, viewport_size.x - 24.0))
-	var panel_height := minf(530.0, maxf(240.0, viewport_size.y - 20.0))
+	var available_width := maxf(1.0, viewport_size.x - 28.0)
+	var available_height := maxf(1.0, viewport_size.y - 28.0)
+	var panel_width := minf(440.0, available_width)
+	var panel_height := minf(560.0, available_height)
 	pause_panel.position = Vector2(-panel_width * 0.5, -panel_height * 0.5)
 	pause_panel.size = Vector2(panel_width, panel_height)
-	pause_panel.custom_minimum_size = pause_panel.size
-
+	pause_panel.custom_minimum_size = Vector2.ZERO
+	if is_instance_valid(pause_title_label):
+		var title_size := 24 if panel_width > 360.0 else 20
+		pause_title_label.add_theme_font_size_override("font_size", title_size)
 func _load_touch_controls_setting() -> bool:
 	var settings := ConfigFile.new()
 	var result := settings.load("user://settings.cfg")
