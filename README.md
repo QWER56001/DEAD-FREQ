@@ -12,6 +12,7 @@ A retro-CGI biomechanical arena FPS prototype built for Godot 4.8.
 - Round-based enemy incursions with a short intermission
 - Enemies gain health and pressure as incursions advance
 - Procedurally assembled low-poly industrial arena with biomechanical growths
+- Low-resolution color quantization, dithering, scanlines and restrained vignette for a retro-CGI presentation
 
 ## Controls
 
