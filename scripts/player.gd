@@ -50,6 +50,9 @@ var camera_base_position := Vector3(0, 0.55, 0)
 var coil_material: StandardMaterial3D
 var parry_ring: MeshInstance3D
 var parry_ring_material: StandardMaterial3D
+var weapon_models: Array[Node3D] = []
+var weapon_names: Array[String] = ["RESONANCE CARBINE", "BREACH SCATTERGUN", "PULSE LANCE"]
+var weapon_index := 0
 
 func _ready() -> void:
 	var collision := CollisionShape3D.new()
@@ -76,103 +79,159 @@ func _material(color: Color, glow: Color = Color.BLACK) -> StandardMaterial3D:
 		material.emission = glow
 	return material
 
-func _weapon_part(mesh: Mesh, pos: Vector3, material: Material) -> void:
+func _weapon_part(mesh: Mesh, pos: Vector3, material: Material, parent: Node3D = null, rot: Vector3 = Vector3.ZERO) -> MeshInstance3D:
 	var part := MeshInstance3D.new()
 	part.mesh = mesh
 	part.position = pos
+	part.rotation = rot
 	part.material_override = material
-	weapon.add_child(part)
+	if parent == null:
+		weapon.add_child(part)
+	else:
+		parent.add_child(part)
+	return part
+
+func _weapon_box(parent: Node3D, size: Vector3, pos: Vector3, material: Material, rot: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	return _weapon_part(mesh, pos, material, parent, rot)
+
+func _weapon_cylinder(parent: Node3D, height: float, radius: float, pos: Vector3, material: Material, rot: Vector3 = Vector3.ZERO, sides: int = 8) -> MeshInstance3D:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = height
+	mesh.radial_segments = sides
+	return _weapon_part(mesh, pos, material, parent, rot)
+
+func _weapon_sphere(parent: Node3D, radius: float, pos: Vector3, material: Material, sides: int = 8, rings: int = 4) -> MeshInstance3D:
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = radius * 2.0
+	mesh.radial_segments = sides
+	mesh.rings = rings
+	return _weapon_part(mesh, pos, material, parent)
+
+func _weapon_ring(parent: Node3D, inner_radius: float, outer_radius: float, pos: Vector3, material: Material, rot: Vector3 = Vector3(PI / 2.0, 0, 0)) -> MeshInstance3D:
+	var mesh := TorusMesh.new()
+	mesh.inner_radius = inner_radius
+	mesh.outer_radius = outer_radius
+	mesh.rings = 20
+	mesh.ring_segments = 6
+	return _weapon_part(mesh, pos, material, parent, rot)
+
+func _new_weapon_model(model_name: String) -> Node3D:
+	var model := Node3D.new()
+	model.name = model_name
+	weapon.add_child(model)
+	weapon_models.append(model)
+	return model
 
 func _build_weapon() -> void:
 	weapon = Node3D.new()
-	weapon.name = "ResonanceCarbine"
+	weapon.name = "WeaponRig"
 	weapon.position = weapon_home
 	camera.add_child(weapon)
-	var dark := _material(Color(0.055, 0.07, 0.075))
-	var shell := _material(Color(0.18, 0.22, 0.21))
-	var edge := _material(Color(0.34, 0.36, 0.32))
-	var rubber := _material(Color(0.035, 0.04, 0.042))
-	coil_material = _material(Color(0.62, 0.16, 0.065), Color(0.95, 0.07, 0.018))
+	weapon_models.clear()
+	_build_carbine(_new_weapon_model("ResonanceCarbine"))
+	_build_scattergun(_new_weapon_model("BreachScattergun"))
+	_build_lance(_new_weapon_model("PulseLance"))
+	_select_weapon(0, false)
 
-	# Main receiver and separate upper rail form a compact, readable profile.
-	var receiver := BoxMesh.new()
-	receiver.size = Vector3(0.22, 0.19, 0.52)
-	_weapon_part(receiver, Vector3.ZERO, dark)
-	var upper_housing := BoxMesh.new()
-	upper_housing.size = Vector3(0.19, 0.09, 0.38)
-	_weapon_part(upper_housing, Vector3(0, 0.115, -0.045), shell)
-	var rail := BoxMesh.new()
-	rail.size = Vector3(0.08, 0.035, 0.31)
-	_weapon_part(rail, Vector3(0, 0.18, -0.045), edge)
+func _build_carbine(model: Node3D) -> void:
+	var dark := _material(Color(0.035, 0.045, 0.05))
+	var shell := _material(Color(0.17, 0.21, 0.2))
+	var edge := _material(Color(0.4, 0.43, 0.39))
+	var rubber := _material(Color(0.018, 0.023, 0.026))
+	var red := _material(Color(0.65, 0.16, 0.055), Color(1.0, 0.075, 0.018))
+	var pale := _material(Color(0.53, 0.57, 0.5))
 
-	# Barrel, two muzzle collars and a recessed emitter.
-	var barrel := CylinderMesh.new()
-	barrel.top_radius = 0.048
-	barrel.bottom_radius = 0.062
-	barrel.height = 0.56
-	barrel.radial_segments = 8
-	var barrel_part := MeshInstance3D.new()
-	barrel_part.mesh = barrel
-	barrel_part.rotation.x = PI / 2.0
-	barrel_part.position = Vector3(0, 0.005, -0.39)
-	barrel_part.material_override = edge
-	weapon.add_child(barrel_part)
-
-	var muzzle := BoxMesh.new()
-	muzzle.size = Vector3(0.25, 0.17, 0.13)
-	_weapon_part(muzzle, Vector3(0, 0.01, -0.67), shell)
-	var muzzle_ring := TorusMesh.new()
-	muzzle_ring.inner_radius = 0.065
-	muzzle_ring.outer_radius = 0.09
-	muzzle_ring.rings = 20
-	muzzle_ring.ring_segments = 6
-	var muzzle_ring_part := MeshInstance3D.new()
-	muzzle_ring_part.mesh = muzzle_ring
-	muzzle_ring_part.position = Vector3(0, 0.01, -0.745)
-	muzzle_ring_part.material_override = coil_material
-	weapon.add_child(muzzle_ring_part)
-
-	# A visible side-mounted capacitor gives the weapon its own visual identity.
-	var capacitor := CylinderMesh.new()
-	capacitor.top_radius = 0.07
-	capacitor.bottom_radius = 0.07
-	capacitor.height = 0.31
-	capacitor.radial_segments = 6
-	var capacitor_part := MeshInstance3D.new()
-	capacitor_part.mesh = capacitor
-	capacitor_part.rotation.z = PI / 2.0
-	capacitor_part.position = Vector3(0.16, -0.015, 0.025)
-	capacitor_part.material_override = dark
-	weapon.add_child(capacitor_part)
-	var capacitor_core := CylinderMesh.new()
-	capacitor_core.top_radius = 0.035
-	capacitor_core.bottom_radius = 0.035
-	capacitor_core.height = 0.27
-	capacitor_core.radial_segments = 6
-	var capacitor_core_part := MeshInstance3D.new()
-	capacitor_core_part.mesh = capacitor_core
-	capacitor_core_part.rotation.z = PI / 2.0
-	capacitor_core_part.position = Vector3(0.17, -0.015, 0.025)
-	capacitor_core_part.material_override = coil_material
-	weapon.add_child(capacitor_core_part)
-
-	# Heat sinks sit along both sides of the barrel.
+	_weapon_box(model, Vector3(0.23, 0.19, 0.53), Vector3(0, 0, 0.015), dark)
+	_weapon_box(model, Vector3(0.19, 0.085, 0.39), Vector3(0, 0.115, -0.055), shell)
+	_weapon_box(model, Vector3(0.075, 0.035, 0.35), Vector3(0, 0.176, -0.06), edge)
+	_weapon_box(model, Vector3(0.15, 0.12, 0.18), Vector3(0, -0.13, 0.19), rubber)
+	_weapon_box(model, Vector3(0.19, 0.045, 0.2), Vector3(0, -0.215, 0.13), edge)
+	_weapon_cylinder(model, 0.64, 0.055, Vector3(0, 0.005, -0.42), edge, Vector3(PI / 2.0, 0, 0), 8)
+	_weapon_box(model, Vector3(0.24, 0.15, 0.14), Vector3(0, 0.005, -0.72), shell)
+	_weapon_ring(model, 0.065, 0.092, Vector3(0, 0.005, -0.795), red)
+	_weapon_cylinder(model, 0.3, 0.067, Vector3(0.16, -0.02, 0.025), dark, Vector3(0, 0, PI / 2.0), 6)
+	_weapon_cylinder(model, 0.26, 0.033, Vector3(0.17, -0.02, 0.025), red, Vector3(0, 0, PI / 2.0), 6)
 	for side in [-1.0, 1.0]:
-		var side_rail := BoxMesh.new()
-		side_rail.size = Vector3(0.045, 0.075, 0.32)
-		_weapon_part(side_rail, Vector3(side * 0.125, 0.025, -0.23), edge)
+		_weapon_box(model, Vector3(0.045, 0.075, 0.32), Vector3(side * 0.13, 0.02, -0.23), edge)
 		for i in range(3):
-			var vent := BoxMesh.new()
-			vent.size = Vector3(0.018, 0.035, 0.055)
-			_weapon_part(vent, Vector3(side * 0.151, 0.027, -0.34 + float(i) * 0.085), rubber)
+			_weapon_box(model, Vector3(0.018, 0.035, 0.052), Vector3(side * 0.156, 0.022, -0.34 + float(i) * 0.085), rubber)
+	_weapon_box(model, Vector3(0.24, 0.035, 0.08), Vector3(0, 0.15, -0.29), pale)
+	_weapon_sphere(model, 0.045, Vector3(0, 0.205, -0.29), red, 6, 3)
+	coil_material = red
 
-	# Grip and lower receiver.
-	var grip := BoxMesh.new()
-	grip.size = Vector3(0.13, 0.24, 0.16)
-	_weapon_part(grip, Vector3(0, -0.19, 0.12), rubber)
-	var base_plate := BoxMesh.new()
-	base_plate.size = Vector3(0.18, 0.055, 0.24)
-	_weapon_part(base_plate, Vector3(0, -0.22, 0.1), edge)
+func _build_scattergun(model: Node3D) -> void:
+	var dark := _material(Color(0.028, 0.034, 0.036))
+	var shell := _material(Color(0.24, 0.25, 0.21))
+	var edge := _material(Color(0.46, 0.42, 0.32))
+	var rubber := _material(Color(0.035, 0.038, 0.035))
+	var brass := _material(Color(0.72, 0.43, 0.12), Color(0.32, 0.12, 0.018))
+	var warning := _material(Color(0.72, 0.19, 0.055), Color(0.9, 0.11, 0.02))
+
+	_weapon_box(model, Vector3(0.31, 0.19, 0.47), Vector3(0, 0, 0.035), dark)
+	_weapon_box(model, Vector3(0.25, 0.12, 0.25), Vector3(0, 0.12, 0.05), shell)
+	_weapon_box(model, Vector3(0.27, 0.14, 0.17), Vector3(0, 0.02, 0.29), edge)
+	_weapon_box(model, Vector3(0.2, 0.045, 0.22), Vector3(0, -0.17, 0.13), rubber)
+	_weapon_box(model, Vector3(0.18, 0.22, 0.15), Vector3(0, -0.19, 0.22), dark)
+	_weapon_box(model, Vector3(0.35, 0.1, 0.34), Vector3(0, -0.095, -0.29), shell)
+	for side in [-1.0, 1.0]:
+		_weapon_cylinder(model, 0.72, 0.052, Vector3(side * 0.085, 0.035, -0.51), edge, Vector3(PI / 2.0, 0, 0), 8)
+		_weapon_cylinder(model, 0.09, 0.071, Vector3(side * 0.085, 0.035, -0.84), dark, Vector3(PI / 2.0, 0, 0), 8)
+		_weapon_ring(model, 0.055, 0.074, Vector3(side * 0.085, 0.035, -0.89), warning)
+		_weapon_box(model, Vector3(0.035, 0.075, 0.3), Vector3(side * 0.18, 0.035, -0.34), dark)
+	# Exposed shells are a visual ammunition readout, not a reload requirement.
+	for i in range(3):
+		_weapon_cylinder(model, 0.13, 0.034, Vector3(0.19, -0.015, 0.12 - float(i) * 0.115), brass, Vector3(0, 0, PI / 2.0), 8)
+		_weapon_cylinder(model, 0.026, 0.036, Vector3(0.255, -0.015, 0.12 - float(i) * 0.115), edge, Vector3(0, 0, PI / 2.0), 8)
+	_weapon_box(model, Vector3(0.09, 0.045, 0.42), Vector3(0, 0.19, -0.35), dark)
+	_weapon_box(model, Vector3(0.06, 0.055, 0.12), Vector3(0, 0.22, -0.72), warning)
+
+func _build_lance(model: Node3D) -> void:
+	var dark := _material(Color(0.025, 0.04, 0.045))
+	var shell := _material(Color(0.12, 0.2, 0.2))
+	var edge := _material(Color(0.42, 0.48, 0.44))
+	var rubber := _material(Color(0.02, 0.027, 0.028))
+	var cyan := _material(Color(0.08, 0.48, 0.45), Color(0.08, 0.95, 0.83))
+	var ceramic := _material(Color(0.58, 0.61, 0.52))
+
+	_weapon_box(model, Vector3(0.2, 0.17, 0.57), Vector3(0, 0, 0.06), dark)
+	_weapon_box(model, Vector3(0.16, 0.22, 0.16), Vector3(0, -0.17, 0.22), rubber)
+	_weapon_box(model, Vector3(0.27, 0.075, 0.2), Vector3(0, 0.11, 0.1), shell)
+	_weapon_cylinder(model, 0.92, 0.044, Vector3(0, 0.015, -0.5), edge, Vector3(PI / 2.0, 0, 0), 7)
+	for i in range(4):
+		var z := -0.25 - float(i) * 0.16
+		_weapon_ring(model, 0.052, 0.073, Vector3(0, 0.015, z), cyan)
+	_weapon_cylinder(model, 0.42, 0.025, Vector3(0, 0.015, -0.98), cyan, Vector3(PI / 2.0, 0, 0), 6)
+	_weapon_sphere(model, 0.072, Vector3(0, 0.015, -1.12), cyan, 6, 3)
+	for side in [-1.0, 1.0]:
+		_weapon_box(model, Vector3(0.045, 0.075, 0.48), Vector3(side * 0.095, 0.015, -0.65), ceramic, Vector3(0, side * 0.1, side * 0.08))
+		_weapon_box(model, Vector3(0.035, 0.05, 0.25), Vector3(side * 0.13, 0.015, -0.93), edge, Vector3(0, side * 0.24, 0))
+	_weapon_box(model, Vector3(0.25, 0.045, 0.09), Vector3(0, 0.12, -0.2), ceramic)
+	_weapon_sphere(model, 0.048, Vector3(0, 0.18, -0.2), cyan, 6, 3)
+
+func _select_weapon(index: int, animate: bool = true) -> void:
+	if index < 0 or index >= weapon_models.size():
+		return
+	weapon_index = index
+	for i in range(weapon_models.size()):
+		weapon_models[i].visible = i == weapon_index
+	fire_cooldown = 0.12
+	if animate and is_instance_valid(weapon):
+		weapon.position = weapon_home + Vector3(0, -0.16, 0)
+		var swap_tween := create_tween()
+		swap_tween.tween_property(weapon, "position", weapon_home, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+func cycle_weapon(step: int) -> void:
+	if weapon_models.is_empty():
+		return
+	_select_weapon(wrapi(weapon_index + step, 0, weapon_models.size()))
+
+func get_weapon_name() -> String:
+	return weapon_names[weapon_index]
 
 func _build_parry_visual() -> void:
 	var ring_mesh := TorusMesh.new()
@@ -220,13 +279,26 @@ func _unhandled_input(event: InputEvent) -> void:
 		rotate_y(-event.relative.x * MOUSE_SENS)
 		pitch = clampf(pitch - event.relative.y * MOUSE_SENS, -1.35, 1.35)
 		camera.rotation.x = pitch
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		shoot()
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.physical_keycode:
+			KEY_1:
+				_select_weapon(0)
+			KEY_2:
+				_select_weapon(1)
+			KEY_3:
+				_select_weapon(2)
+	if event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			shoot()
+		elif event.button_index == MOUSE_BUTTON_RIGHT:
+			begin_parry()
+		elif event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			cycle_weapon(1)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			cycle_weapon(-1)
 	if event.is_action_pressed("afterimage"):
 		activate_afterimage()
 	if event.is_action_pressed("parry"):
-		begin_parry()
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 		begin_parry()
 
 func _physics_process(delta: float) -> void:
@@ -341,40 +413,120 @@ func _spawn_beam(from: Vector3, to: Vector3, color: Color, width: float, duratio
 	tween.tween_callback(beam.queue_free)
 
 func shoot() -> void:
+	match weapon_index:
+		0:
+			_shoot_carbine()
+		1:
+			_shoot_scattergun()
+		2:
+			_shoot_lance()
+
+func _shoot_carbine() -> void:
 	if fire_cooldown > 0.0:
 		return
-
 	var is_overdrive := overdrive_timer > 0.0
 	fire_cooldown = 0.105 if is_overdrive else 0.19
 	recoil = 1.0
+	var hit := _fire_ray(0.0, 80.0, 43.0 if is_overdrive else 34.0, Color(1.0, 0.32, 0.1), 0.04, 0.13)
+	if hit:
+		_register_combo()
+		_add_resonance(7.0 + minf(float(combo_count), 9.0) * 1.25)
+	else:
+		_break_combo()
+	_muzzle_flash(Color(1.0, 0.24, 0.08), 2.8)
 
+func _shoot_scattergun() -> void:
+	if fire_cooldown > 0.0:
+		return
+	var is_overdrive := overdrive_timer > 0.0
+	fire_cooldown = 0.62 if is_overdrive else 0.78
+	recoil = 1.65
+	var hits := 0
+	var pellet_damage := 10.0 if is_overdrive else 8.5
+	for pellet in range(8):
+		if _fire_ray(0.145, 30.0, pellet_damage, Color(1.0, 0.62, 0.23), 0.022, 0.095):
+			hits += 1
+	if hits > 0:
+		_register_combo()
+		_add_resonance(6.0 + float(mini(hits, 8)) * 1.25)
+	else:
+		_break_combo()
+	_muzzle_flash(Color(1.0, 0.56, 0.2), 3.8)
+
+func _shoot_lance() -> void:
+	if fire_cooldown > 0.0:
+		return
+	var is_overdrive := overdrive_timer > 0.0
+	fire_cooldown = 0.66 if is_overdrive else 0.84
+	recoil = 1.25
 	var origin := camera.global_position
 	var direction := (-camera.global_transform.basis.z).normalized()
-	var destination := origin + direction * 80.0
+	var ray_origin := origin
+	var end_point := origin + direction * 72.0
+	var exclusions: Array[RID] = [get_rid()]
+	var targets_hit := 0
+	for pierce_index in range(3):
+		var query := PhysicsRayQueryParameters3D.create(ray_origin, origin + direction * 72.0)
+		query.exclude = exclusions
+		var hit := get_world_3d().direct_space_state.intersect_ray(query)
+		if hit.is_empty():
+			break
+		end_point = hit["position"]
+		var collider: Object = hit.get("collider")
+		if collider == null or not collider.has_method("take_damage"):
+			break
+		var damage_amount := 58.0 if pierce_index == 0 else (34.0 if pierce_index == 1 else 22.0)
+		if is_overdrive:
+			damage_amount *= 1.12
+		collider.call("take_damage", damage_amount)
+		targets_hit += 1
+		if collider is CollisionObject3D:
+			exclusions.append((collider as CollisionObject3D).get_rid())
+		ray_origin = end_point + direction * 0.16
+	_spawn_beam(origin, end_point, Color(0.08, 1.0, 0.86) if targets_hit > 0 else Color(0.06, 0.52, 0.5), 0.075, 0.19)
+	if targets_hit > 0:
+		_register_combo()
+		_add_resonance(9.0 + float(targets_hit) * 4.0)
+		hit_confirm_timer = 0.18
+	else:
+		_break_combo()
+	_muzzle_flash(Color(0.08, 0.95, 0.82), 4.2)
+
+func _fire_ray(spread: float, max_distance: float, damage_amount: float, color: Color, width: float, duration: float) -> bool:
+	var origin := camera.global_position
+	var direction := (-camera.global_transform.basis.z).normalized()
+	if spread > 0.0:
+		direction = (direction
+			+ camera.global_transform.basis.x * randf_range(-spread, spread)
+			+ camera.global_transform.basis.y * randf_range(-spread, spread)).normalized()
+	var destination := origin + direction * max_distance
 	var query := PhysicsRayQueryParameters3D.create(origin, destination)
 	query.exclude = [get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	var end_point: Vector3 = hit["position"] if not hit.is_empty() else destination
+	if not hit.is_empty():
+		var target: Object = hit.get("collider")
+		if target != null and target.has_method("take_damage"):
+			target.call("take_damage", damage_amount)
+			_spawn_beam(origin, end_point, color, width, duration)
+			hit_confirm_timer = 0.14
+			return true
+	_spawn_beam(origin, end_point, color.darkened(0.32), width * 0.72, duration * 0.78)
+	return false
 
-	if not hit.is_empty() and hit["collider"].has_method("take_damage"):
-		hit["collider"].call("take_damage", 43.0 if is_overdrive else 34.0)
-		_register_combo()
-		_add_resonance(7.0 + minf(float(combo_count), 9.0) * 1.25)
-		_spawn_beam(origin, end_point, Color(1.0, 0.32, 0.1), 0.04, 0.13)
-		hit_confirm_timer = 0.14
-	else:
-		combo_count = 0
-		combo_timer = 0.0
-		_spawn_beam(origin, end_point, Color(0.75, 0.22, 0.1), 0.018, 0.075)
+func _break_combo() -> void:
+	combo_count = 0
+	combo_timer = 0.0
 
+func _muzzle_flash(color: Color, energy: float) -> void:
 	var muzzle_flash := OmniLight3D.new()
-	muzzle_flash.light_color = Color(1.0, 0.24, 0.08)
-	muzzle_flash.light_energy = 2.8
-	muzzle_flash.omni_range = 4.0
+	muzzle_flash.light_color = color
+	muzzle_flash.light_energy = energy
+	muzzle_flash.omni_range = 4.5
 	muzzle_flash.position = Vector3(0.32, -0.22, -1.0)
 	camera.add_child(muzzle_flash)
 	var flash_tween := create_tween()
-	flash_tween.tween_property(muzzle_flash, "light_energy", 0.0, 0.055)
+	flash_tween.tween_property(muzzle_flash, "light_energy", 0.0, 0.065)
 	flash_tween.tween_callback(muzzle_flash.queue_free)
 
 func _update_aim_target() -> void:
