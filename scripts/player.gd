@@ -85,36 +85,94 @@ func _weapon_part(mesh: Mesh, pos: Vector3, material: Material) -> void:
 
 func _build_weapon() -> void:
 	weapon = Node3D.new()
+	weapon.name = "ResonanceCarbine"
 	weapon.position = weapon_home
 	camera.add_child(weapon)
-	var dark := _material(Color(0.075, 0.09, 0.09))
-	var metal := _material(Color(0.28, 0.31, 0.29))
-	coil_material = _material(Color(0.7, 0.17, 0.07), Color(0.9, 0.055, 0.012))
+	var dark := _material(Color(0.055, 0.07, 0.075))
+	var shell := _material(Color(0.18, 0.22, 0.21))
+	var edge := _material(Color(0.34, 0.36, 0.32))
+	var rubber := _material(Color(0.035, 0.04, 0.042))
+	coil_material = _material(Color(0.62, 0.16, 0.065), Color(0.95, 0.07, 0.018))
 
+	# Main receiver and separate upper rail form a compact, readable profile.
 	var receiver := BoxMesh.new()
-	receiver.size = Vector3(0.2, 0.18, 0.48)
+	receiver.size = Vector3(0.22, 0.19, 0.52)
 	_weapon_part(receiver, Vector3.ZERO, dark)
-	var top := BoxMesh.new()
-	top.size = Vector3(0.11, 0.07, 0.32)
-	_weapon_part(top, Vector3(0, 0.12, -0.08), metal)
+	var upper_housing := BoxMesh.new()
+	upper_housing.size = Vector3(0.19, 0.09, 0.38)
+	_weapon_part(upper_housing, Vector3(0, 0.115, -0.045), shell)
+	var rail := BoxMesh.new()
+	rail.size = Vector3(0.08, 0.035, 0.31)
+	_weapon_part(rail, Vector3(0, 0.18, -0.045), edge)
 
+	# Barrel, two muzzle collars and a recessed emitter.
 	var barrel := CylinderMesh.new()
-	barrel.top_radius = 0.045
-	barrel.bottom_radius = 0.055
-	barrel.height = 0.48
+	barrel.top_radius = 0.048
+	barrel.bottom_radius = 0.062
+	barrel.height = 0.56
+	barrel.radial_segments = 8
 	var barrel_part := MeshInstance3D.new()
 	barrel_part.mesh = barrel
 	barrel_part.rotation.x = PI / 2.0
-	barrel_part.position = Vector3(0, 0.01, -0.43)
-	barrel_part.material_override = metal
+	barrel_part.position = Vector3(0, 0.005, -0.39)
+	barrel_part.material_override = edge
 	weapon.add_child(barrel_part)
 
+	var muzzle := BoxMesh.new()
+	muzzle.size = Vector3(0.25, 0.17, 0.13)
+	_weapon_part(muzzle, Vector3(0, 0.01, -0.67), shell)
+	var muzzle_ring := TorusMesh.new()
+	muzzle_ring.inner_radius = 0.065
+	muzzle_ring.outer_radius = 0.09
+	muzzle_ring.rings = 20
+	muzzle_ring.ring_segments = 6
+	var muzzle_ring_part := MeshInstance3D.new()
+	muzzle_ring_part.mesh = muzzle_ring
+	muzzle_ring_part.position = Vector3(0, 0.01, -0.745)
+	muzzle_ring_part.material_override = coil_material
+	weapon.add_child(muzzle_ring_part)
+
+	# A visible side-mounted capacitor gives the weapon its own visual identity.
+	var capacitor := CylinderMesh.new()
+	capacitor.top_radius = 0.07
+	capacitor.bottom_radius = 0.07
+	capacitor.height = 0.31
+	capacitor.radial_segments = 6
+	var capacitor_part := MeshInstance3D.new()
+	capacitor_part.mesh = capacitor
+	capacitor_part.rotation.z = PI / 2.0
+	capacitor_part.position = Vector3(0.16, -0.015, 0.025)
+	capacitor_part.material_override = dark
+	weapon.add_child(capacitor_part)
+	var capacitor_core := CylinderMesh.new()
+	capacitor_core.top_radius = 0.035
+	capacitor_core.bottom_radius = 0.035
+	capacitor_core.height = 0.27
+	capacitor_core.radial_segments = 6
+	var capacitor_core_part := MeshInstance3D.new()
+	capacitor_core_part.mesh = capacitor_core
+	capacitor_core_part.rotation.z = PI / 2.0
+	capacitor_core_part.position = Vector3(0.17, -0.015, 0.025)
+	capacitor_core_part.material_override = coil_material
+	weapon.add_child(capacitor_core_part)
+
+	# Heat sinks sit along both sides of the barrel.
+	for side in [-1.0, 1.0]:
+		var side_rail := BoxMesh.new()
+		side_rail.size = Vector3(0.045, 0.075, 0.32)
+		_weapon_part(side_rail, Vector3(side * 0.125, 0.025, -0.23), edge)
+		for i in range(3):
+			var vent := BoxMesh.new()
+			vent.size = Vector3(0.018, 0.035, 0.055)
+			_weapon_part(vent, Vector3(side * 0.151, 0.027, -0.34 + float(i) * 0.085), rubber)
+
+	# Grip and lower receiver.
 	var grip := BoxMesh.new()
-	grip.size = Vector3(0.12, 0.23, 0.14)
-	_weapon_part(grip, Vector3(0, -0.18, 0.12), dark)
-	var coil := BoxMesh.new()
-	coil.size = Vector3(0.22, 0.055, 0.16)
-	_weapon_part(coil, Vector3(0, -0.01, 0.16), coil_material)
+	grip.size = Vector3(0.13, 0.24, 0.16)
+	_weapon_part(grip, Vector3(0, -0.19, 0.12), rubber)
+	var base_plate := BoxMesh.new()
+	base_plate.size = Vector3(0.18, 0.055, 0.24)
+	_weapon_part(base_plate, Vector3(0, -0.22, 0.1), edge)
 
 func _build_parry_visual() -> void:
 	var ring_mesh := TorusMesh.new()
@@ -220,6 +278,9 @@ func _physics_process(delta: float) -> void:
 	if is_instance_valid(weapon):
 		var sway := Vector3(sin(move_animation_time * 0.5) * 0.014, -absf(sin(move_animation_time)) * 0.018, 0.0) * move_factor
 		weapon.position = weapon_home + sway + Vector3(0, recoil * 0.045, recoil * 0.12)
+		if is_instance_valid(coil_material) and overdrive_timer <= 0.0:
+			var idle_pulse := 0.82 + 0.18 * sin(record_elapsed * 4.5)
+			coil_material.emission = Color(0.95, 0.07, 0.018) * idle_pulse
 		var parry_tilt := 0.0
 		if parry_window_timer > 0.0:
 			parry_tilt = 0.12
