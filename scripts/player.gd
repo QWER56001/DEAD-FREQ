@@ -30,7 +30,6 @@ var echo_time_remaining := 0.0
 var parry_window_timer := 0.0
 var parry_cooldown_timer := 0.0
 var parry_success_timer := 0.0
-var parry_input_flash := 0.0
 
 var aiming_at_enemy := false
 var aim_target_health := 0.0
@@ -158,7 +157,6 @@ func _physics_process(delta: float) -> void:
 	parry_window_timer = maxf(0.0, parry_window_timer - delta)
 	parry_cooldown_timer = maxf(0.0, parry_cooldown_timer - delta)
 	parry_success_timer = maxf(0.0, parry_success_timer - delta)
-	parry_input_flash = maxf(0.0, parry_input_flash - delta)
 	hit_confirm_timer = maxf(0.0, hit_confirm_timer - delta)
 	damage_feedback_timer = maxf(0.0, damage_feedback_timer - delta)
 	_update_resonance(delta)
@@ -303,7 +301,6 @@ func begin_parry() -> void:
 		return
 	parry_window_timer = 0.23
 	parry_cooldown_timer = 1.35
-	parry_input_flash = 0.18
 
 func resolve_parry(attacker: Node3D) -> bool:
 	if parry_window_timer <= 0.0:
