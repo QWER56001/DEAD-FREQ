@@ -14,6 +14,7 @@ func _ready() -> void:
 	streams["deflect"] = _make_clip(0.19, 840.0, 210.0, 0.12, 0.72)
 	streams["hurt"] = _make_clip(0.22, 125.0, 52.0, 0.62, 0.78)
 	streams["enemy_attack"] = _make_clip(0.26, 92.0, 180.0, 0.34, 0.68)
+	streams["enemy_windup"] = _make_clip(0.22, 130.0, 520.0, 0.16, 0.58)
 	streams["enemy_death"] = _make_clip(0.34, 280.0, 48.0, 0.74, 0.72)
 	streams["dash"] = _make_clip(0.12, 380.0, 760.0, 0.68, 0.58)
 	streams["echo"] = _make_clip(0.38, 620.0, 240.0, 0.18, 0.5)
