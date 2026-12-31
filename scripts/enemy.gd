@@ -246,6 +246,41 @@ func _build_body() -> void:
 		satellite_mesh.rings = 3
 		_part(visual_root, satellite_mesh, Vector3(cos(angle) * 0.29, 0.22 + sin(angle) * 0.2, -0.31), core_ring_material)
 
+	_build_variant_parts(shell, armor, dark, cable)
+
+func _build_variant_parts(shell: Material, armor: Material, dark: Material, cable: Material) -> void:
+	if variant_id == 1:
+		# Skitter carries six long articulated limbs and a split sensor crest.
+		for i in range(6):
+			var angle := TAU * float(i) / 6.0
+			var leg_mesh := CylinderMesh.new()
+			leg_mesh.top_radius = 0.025
+			leg_mesh.bottom_radius = 0.065
+			leg_mesh.height = 0.82
+			leg_mesh.radial_segments = 5
+			var leg := _part(visual_root, leg_mesh, Vector3(cos(angle) * 0.35, -0.22, sin(angle) * 0.35), cable)
+			leg.rotation = Vector3(sin(angle) * 0.52, 0.0, cos(angle) * 0.52)
+			var knee := _part(visual_root, _box(Vector3(0.12, 0.13, 0.14)), Vector3(cos(angle) * 0.58, -0.43, sin(angle) * 0.58), armor)
+			knee.rotation.y = -angle
+		for side in [-1.0, 1.0]:
+			var crest := _part(visual_root, _box(Vector3(0.07, 0.44, 0.08)), Vector3(side * 0.13, 0.76, -0.06), armor)
+			crest.rotation.z = side * -0.42
+	elif variant_id == 2:
+		# Bulwark's layered frontal shield and heavy shoulder blocks define a tank silhouette.
+		_part(visual_root, _box(Vector3(0.9, 0.68, 0.18)), Vector3(0, 0.16, -0.43), armor, Vector3(0.08, 0.0, 0.0))
+		_part(visual_root, _box(Vector3(0.58, 0.13, 0.12)), Vector3(0, 0.52, -0.48), dark)
+		for side in [-1.0, 1.0]:
+			var shoulder := _part(visual_root, _box(Vector3(0.36, 0.55, 0.36)), Vector3(side * 0.52, 0.28, 0.02), armor)
+			shoulder.rotation.z = -side * 0.18
+			var horn_mesh := CylinderMesh.new()
+			horn_mesh.top_radius = 0.015
+			horn_mesh.bottom_radius = 0.13
+			horn_mesh.height = 0.58
+			horn_mesh.radial_segments = 5
+			var horn := _part(visual_root, horn_mesh, Vector3(side * 0.52, 0.62, -0.08), dark)
+			horn.rotation.z = -side * 0.72
+			_part(visual_root, _box(Vector3(0.18, 0.12, 0.21)), Vector3(side * 0.36, -0.18, -0.38), shell)
+
 func _build_attack_indicator() -> void:
 	var warning_material := _material(Color(0.88, 0.19, 0.045, 0.72), Color(0.85, 0.09, 0.015))
 	warning_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -311,6 +346,7 @@ func _physics_process(delta: float) -> void:
 	anim_time += delta
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 	hit_reaction_timer = maxf(0.0, hit_reaction_timer - delta)
+	hit_sound_timer = maxf(0.0, hit_sound_timer - delta)
 	health_bar_timer = maxf(0.0, health_bar_timer - delta)
 	if is_instance_valid(health_bar_root) and health_bar_timer <= 0.0:
 		health_bar_root.visible = false
@@ -378,10 +414,10 @@ func _physics_process(delta: float) -> void:
 		if recovery_timer <= 0.0:
 			attack_state = AttackState.CHASE
 			_set_core_normal()
-	elif distance <= 2.45 and attack_cooldown <= 0.0:
+	elif distance <= attack_range and attack_cooldown <= 0.0:
 		attack_state = AttackState.WINDUP
 		attack_warning = true
-		windup_timer = 0.48
+		windup_timer = windup_duration
 		attack_cooldown = attack_interval
 	else:
 		attack_warning = false
@@ -390,7 +426,7 @@ func _physics_process(delta: float) -> void:
 	if is_instance_valid(attack_ring):
 		attack_ring.visible = attack_warning
 		if attack_warning:
-			var windup_progress := 1.0 - clampf(windup_timer / 0.48, 0.0, 1.0)
+			var windup_progress := 1.0 - clampf(windup_timer / maxf(windup_duration, 0.01), 0.0, 1.0)
 			var ring_scale := 0.62 + windup_progress * 0.38
 			attack_ring.scale = Vector3.ONE * ring_scale
 
@@ -401,6 +437,9 @@ func _chase_target(offset: Vector3, delta: float) -> void:
 	if offset.length() <= 0.001:
 		return
 	var direction := offset.normalized()
+	if variant_id == 1:
+		var lateral := Vector3(-direction.z, 0.0, direction.x)
+		direction = (direction + lateral * sin(anim_time * 4.8) * 0.28).normalized()
 	velocity.x = move_toward(velocity.x, direction.x * move_speed, 18.0 * delta)
 	velocity.z = move_toward(velocity.z, direction.z * move_speed, 18.0 * delta)
 	look_at(Vector3(global_position.x + direction.x, global_position.y, global_position.z + direction.z), Vector3.UP)
@@ -412,14 +451,20 @@ func _perform_attack() -> void:
 	attack_state = AttackState.RECOVERY
 	recovery_timer = 0.58
 	_set_core_normal()
+	_play_sfx("enemy_attack")
 
 	var offset := player.global_position - global_position
 	var distance := offset.length()
 	var direction := offset.normalized()
-	velocity.x = direction.x * 6.5
-	velocity.z = direction.z * 6.5
+	var lunge_speed := 6.5
+	if variant_id == 1:
+		lunge_speed = 8.6
+	elif variant_id == 2:
+		lunge_speed = 4.6
+	velocity.x = direction.x * lunge_speed
+	velocity.z = direction.z * lunge_speed
 
-	if distance <= 3.2:
+	if distance <= attack_range + 0.75:
 		var parried := false
 		if player.has_method("resolve_parry"):
 			parried = bool(player.call("resolve_parry", self))
@@ -445,9 +490,23 @@ func on_parried() -> void:
 		velocity.x = direction.x * 5.0
 		velocity.z = direction.z * 5.0
 
+func receive_melee_hit(direction: Vector3, force: float) -> void:
+	if is_defeated:
+		return
+	var resistance := 0.62 if variant_id == 2 else 1.0
+	velocity.x += direction.x * force * resistance
+	velocity.z += direction.z * force * resistance
+	stagger_timer = maxf(stagger_timer, 0.34 if variant_id == 2 else 0.5)
+	hit_reaction_timer = 0.24
+	attack_state = AttackState.RECOVERY
+	recovery_timer = 0.0
+	attack_warning = false
+	if is_instance_valid(attack_ring):
+		attack_ring.visible = false
+
 func _set_core_normal() -> void:
 	if is_instance_valid(core_material):
-		core_material.emission = Color(1.0, 0.045, 0.008)
+		core_material.emission = core_normal_emission
 	if is_instance_valid(core_ring_material):
 		core_ring_material.emission = Color(0.05, 0.62, 0.56)
 
@@ -468,11 +527,15 @@ func take_damage(amount: float) -> void:
 		core_material.emission = Color(1.0, 0.72, 0.42) * 1.35
 	if is_instance_valid(core_ring_material):
 		core_ring_material.emission = Color(0.1, 1.0, 0.88) * 1.4
+	if hit_sound_timer <= 0.0:
+		_play_sfx("impact")
+		hit_sound_timer = 0.11
 	var flash := create_tween()
 	flash.tween_interval(0.08)
 	flash.tween_callback(_set_core_normal)
 	if health <= 0.0:
 		is_defeated = true
+		_play_sfx("enemy_death")
 		defeated.emit()
 		set_physics_process(false)
 		for child in get_children():
