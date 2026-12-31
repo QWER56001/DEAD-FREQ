@@ -34,6 +34,8 @@ var weapon_label: Label
 var pause_layer: CanvasLayer
 var pause_panel: PanelContainer
 var master_volume_slider: HSlider
+var touch_controls_check: CheckButton
+var touch_controls_enabled := false
 var is_paused := false
 
 var wave := 0
@@ -43,6 +45,7 @@ var intermission_timer := 0.0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	touch_controls_enabled = _load_touch_controls_setting()
 	randomize()
 	var audio_manager := Node.new()
 	audio_manager.name = "AudioManager"
@@ -53,7 +56,7 @@ func _ready() -> void:
 	_spawn_player()
 	_build_hud()
 	_start_next_wave()
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if DisplayServer.is_touchscreen_available() else Input.MOUSE_MODE_CAPTURED
 
 func _process(delta: float) -> void:
 	if is_paused:
@@ -89,6 +92,70 @@ func _mat(color: Color, emission: Color = Color.BLACK, roughness: float = 0.82) 
 		material.emission = emission
 	return material
 
+func _build_upper_deck(deck_material: Material, trim_material: Material, dark_material: Material, amber_material: Material, cyan_material: Material) -> void:
+	# A continuous upper service ring surrounds a large open atrium above the lower arena.
+	var deck_y := 3.3
+	var deck_thickness := 0.4
+	var north_south_size := Vector3(44.0, deck_thickness, 7.8)
+	var east_west_size := Vector3(7.8, deck_thickness, 28.4)
+	_box(Vector3(0, deck_y, -18.1), north_south_size, deck_material)
+	_box(Vector3(0, deck_y, 18.1), north_south_size, deck_material)
+	_box(Vector3(-18.1, deck_y, 0), east_west_size, deck_material)
+	_box(Vector3(18.1, deck_y, 0), east_west_size, deck_material)
+
+	var deck_top := deck_y + deck_thickness * 0.5
+	for side in [-1.0, 1.0]:
+		_mesh_box(Vector3(0, deck_top + 0.025, side * 18.1), Vector3(42.8, 0.05, 0.08), trim_material)
+		_mesh_box(Vector3(side * 18.1, deck_top + 0.025, 0), Vector3(0.08, 0.05, 27.1), trim_material)
+		_mesh_box(Vector3(side * 18.1, deck_top + 0.03, 0), Vector3(0.16, 0.06, 3.2), cyan_material)
+	# Inner atrium guardrails leave wide openings where the two ramps arrive.
+	for side in [-1.0, 1.0]:
+		_box(Vector3(side * 18.1, deck_top + 0.58, 0), Vector3(0.18, 1.16, 28.4), dark_material)
+		_mesh_box(Vector3(side * 18.1, deck_top + 1.18, 0), Vector3(0.25, 0.08, 28.4), trim_material)
+		_box(Vector3(side * 11.0, deck_top + 0.58, -14.25), Vector3(14.0, 1.16, 0.18), dark_material)
+		_box(Vector3(side * 11.0, deck_top + 0.58, 14.25), Vector3(14.0, 1.16, 0.18), dark_material)
+	# Two broad, shallow ramps connect the lower floor to the north and south balconies.
+	var ramp_length := 8.7
+	var ramp_angle := asin(3.5 / ramp_length)
+	var ramp_center_y := 1.63
+	for side in [-1.0, 1.0]:
+		var ramp_rotation := ramp_angle * side
+		var ramp_z := 10.15 * side
+		_ramp_box(Vector3(0, ramp_center_y, ramp_z), Vector3(6.6, 0.28, ramp_length), Vector3(ramp_rotation, 0, 0), deck_material)
+		for edge in [-1.0, 1.0]:
+			_ramp_box(Vector3(edge * 3.28, ramp_center_y + 0.28, ramp_z), Vector3(0.18, 0.72, ramp_length), Vector3(ramp_rotation, 0, 0), dark_material)
+			_ramp_box(Vector3(edge * 3.28, ramp_center_y + 0.64, ramp_z), Vector3(0.24, 0.09, ramp_length), Vector3(ramp_rotation, 0, 0), trim_material)
+		_mesh_box(Vector3(0, deck_top + 0.045, side * 18.1), Vector3(6.2, 0.07, 0.22), amber_material)
+	# Upper service cabinets and low cover break up long sight lines without blocking the route.
+	for side in [-1.0, 1.0]:
+		for z in [-6.4, 6.4]:
+			_box(Vector3(side * 18.15, deck_top + 0.82, z), Vector3(1.25, 1.64, 1.6), dark_material)
+			_mesh_box(Vector3(side * 18.15, deck_top + 1.66, z), Vector3(1.34, 0.09, 1.68), cyan_material)
+	# The upper floor's inner rim is marked so the open atrium reads clearly from either level.
+	for side in [-1.0, 1.0]:
+		_mesh_box(Vector3(side * 14.34, deck_top + 0.035, 0), Vector3(0.14, 0.07, 26.7), amber_material)
+	_mesh_box(Vector3(-11.0, deck_top + 0.035, -14.34), Vector3(6.0, 0.07, 0.14), amber_material)
+	_mesh_box(Vector3(11.0, deck_top + 0.035, -14.34), Vector3(6.0, 0.07, 0.14), amber_material)
+	_mesh_box(Vector3(-11.0, deck_top + 0.035, 14.34), Vector3(6.0, 0.07, 0.14), amber_material)
+	_mesh_box(Vector3(11.0, deck_top + 0.035, 14.34), Vector3(6.0, 0.07, 0.14), amber_material)
+
+func _ramp_box(pos: Vector3, size: Vector3, rotation: Vector3, material: Material) -> void:
+	var body := StaticBody3D.new()
+	body.position = pos
+	body.rotation = rotation
+	var mesh_instance := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mesh_instance.mesh = mesh
+	mesh_instance.material_override = material
+	body.add_child(mesh_instance)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	collision.shape = shape
+	body.add_child(collision)
+	add_child(body)
+
 func _build_arena() -> void:
 	var concrete := _mat(Color(0.12, 0.135, 0.135), Color.BLACK, 0.96)
 	var raised_metal := _mat(Color(0.235, 0.26, 0.255), Color.BLACK, 0.72)
@@ -110,6 +177,8 @@ func _build_arena() -> void:
 	_mesh_box(Vector3(0, 5.96, 21.62), Vector3(43.4, 0.12, 0.08), edge_metal)
 	_mesh_box(Vector3(-21.62, 5.96, 0), Vector3(0.08, 0.12, 43.4), edge_metal)
 	_mesh_box(Vector3(21.62, 5.96, 0), Vector3(0.08, 0.12, 43.4), edge_metal)
+
+	_build_upper_deck(raised_metal, edge_metal, dark_metal, amber, cyan)
 
 	# Floor plates and seams are deliberately grouped into broad lanes, not a random grid.
 	for i in range(11):
@@ -324,6 +393,8 @@ func _spawn_player() -> void:
 	player.process_mode = Node.PROCESS_MODE_PAUSABLE
 	player.position = Vector3(0, 1.2, 0)
 	add_child(player)
+	player.pause_requested.connect(_toggle_pause)
+	player.call("set_touch_controls_enabled", touch_controls_enabled)
 
 func _start_next_wave() -> void:
 	wave += 1
@@ -338,12 +409,26 @@ func _start_next_wave() -> void:
 		_spawn_enemy(_random_spawn_point(), variant)
 	
 func _random_spawn_point() -> Vector3:
-	var candidate := Vector3(0, 0.85, 0)
-	for attempt in range(24):
-		var angle := randf() * TAU
-		var radius := randf_range(14.0, 19.0)
-		candidate = Vector3(cos(angle) * radius, 0.85, sin(angle) * radius)
-		if not is_instance_valid(player) or candidate.distance_to(player.global_position) > 10.0:
+	var on_upper_level := is_instance_valid(player) and player.global_position.y > 2.7
+	var candidate := Vector3.ZERO
+	for attempt in range(32):
+		if on_upper_level:
+			var side := randi_range(0, 3)
+			var lane := randf_range(-18.2, 18.2)
+			match side:
+				0:
+					candidate = Vector3(lane, 4.35, -18.1)
+				1:
+					candidate = Vector3(lane, 4.35, 18.1)
+				2:
+					candidate = Vector3(-18.1, 4.35, lane * 0.78)
+				_:
+					candidate = Vector3(18.1, 4.35, lane * 0.78)
+		else:
+			var angle := randf() * TAU
+			var radius := randf_range(7.5, 12.6)
+			candidate = Vector3(cos(angle) * radius, 0.85, sin(angle) * radius)
+		if not is_instance_valid(player) or candidate.distance_to(player.global_position) > 8.0:
 			return candidate
 	return candidate
 
@@ -756,7 +841,8 @@ func _update_hud(delta: float) -> void:
 	var echo_active := bool(player.call("has_active_echo"))
 	var health_ratio := clampf(float(health) / 100.0, 0.0, 1.0)
 
-	stats_label.text = "HOSTILES %02d     ELIMINATIONS %04d" % [enemies.size(), kills]
+	var current_level := 2 if player.global_position.y > 2.7 else 1
+	stats_label.text = "HOSTILES %02d     ELIMINATIONS %04d     LEVEL %02d" % [enemies.size(), kills, current_level]
 	wave_label.text = "SECTOR 01   /   INCURSION %02d" % wave if wave_active else "SECTOR CLEAR   /   NEXT INCURSION IN %.1f" % maxf(0.0, intermission_timer)
 	weapon_label.text = "%02d  /  %s   [1-4 / WHEEL]" % [int(player.get("weapon_index")) + 1, str(player.call("get_weapon_name"))]
 
