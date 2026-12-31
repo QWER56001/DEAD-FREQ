@@ -59,7 +59,6 @@ var aim_target_name := "UNKNOWN"
 var touch_controls_layer: CanvasLayer
 var touch_controls: Node
 var virtual_move := Vector2.ZERO
-var touch_fire_held := false
 var touch_dash_requested := false
 var touch_jump_requested := false
 
@@ -104,7 +103,6 @@ func set_touch_controls_enabled(value: bool) -> void:
 		touch_controls.call("set_controls_enabled", value)
 	if not value:
 		virtual_move = Vector2.ZERO
-		touch_fire_held = false
 		touch_dash_requested = false
 		touch_jump_requested = false
 
@@ -118,10 +116,6 @@ func _on_touch_look_dragged(relative: Vector2) -> void:
 
 func _on_touch_action_changed(action: StringName, pressed: bool) -> void:
 	match String(action):
-		"fire":
-			touch_fire_held = pressed
-			if pressed and fire_cooldown <= 0.0:
-				shoot()
 		"dash":
 			if pressed:
 				touch_dash_requested = true
@@ -131,12 +125,6 @@ func _on_touch_action_changed(action: StringName, pressed: bool) -> void:
 		"echo":
 			if pressed:
 				activate_afterimage()
-		"deflect":
-			if pressed:
-				begin_parry()
-		"swap":
-			if pressed:
-				cycle_weapon(1)
 
 func _on_touch_pause_pressed() -> void:
 	pause_requested.emit()
@@ -427,8 +415,6 @@ func _physics_process(delta: float) -> void:
 	fire_cooldown = maxf(0.0, fire_cooldown - delta)
 	dash_cooldown = maxf(0.0, dash_cooldown - delta)
 	afterimage_cooldown = maxf(0.0, afterimage_cooldown - delta)
-	if touch_fire_held and fire_cooldown <= 0.0:
-		shoot()
 	parry_window_timer = maxf(0.0, parry_window_timer - delta)
 	parry_cooldown_timer = maxf(0.0, parry_cooldown_timer - delta)
 	parry_success_timer = maxf(0.0, parry_success_timer - delta)
