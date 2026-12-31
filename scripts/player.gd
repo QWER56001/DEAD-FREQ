@@ -27,6 +27,12 @@ var ghost_duration := 0.0
 var ghost_frame_index := 0
 var echo_time_remaining := 0.0
 
+var aiming_at_enemy := false
+var aim_target_health := 0.0
+var aim_target_max_health := 0.0
+var hit_confirm_timer := 0.0
+var damage_feedback_timer := 0.0
+
 var camera: Camera3D
 var pitch := 0.0
 var fire_cooldown := 0.0
@@ -138,7 +144,10 @@ func _physics_process(delta: float) -> void:
 	fire_cooldown = maxf(0.0, fire_cooldown - delta)
 	dash_cooldown = maxf(0.0, dash_cooldown - delta)
 	afterimage_cooldown = maxf(0.0, afterimage_cooldown - delta)
+	hit_confirm_timer = maxf(0.0, hit_confirm_timer - delta)
+	damage_feedback_timer = maxf(0.0, damage_feedback_timer - delta)
 	_update_resonance(delta)
+	_update_aim_target()
 
 	recoil = move_toward(recoil, 0.0, delta * 4.5)
 	if is_instance_valid(weapon):
@@ -214,8 +223,7 @@ func shoot() -> void:
 		_add_resonance(7.0 + minf(float(combo_count), 9.0) * 1.25)
 		_spawn_beam(origin, end_point, Color(1.0, 0.32, 0.1), 0.04, 0.13)
 		var scene := get_tree().current_scene
-		if scene.has_method("show_hitmarker"):
-			scene.call("show_hitmarker")
+		hit_confirm_timer = 0.14
 	else:
 		combo_count = 0
 		combo_timer = 0.0
@@ -230,6 +238,29 @@ func shoot() -> void:
 	var flash_tween := create_tween()
 	flash_tween.tween_property(muzzle_flash, "light_energy", 0.0, 0.055)
 	flash_tween.tween_callback(muzzle_flash.queue_free)
+
+func _update_aim_target() -> void:
+	aiming_at_enemy = false
+	aim_target_health = 0.0
+	aim_target_max_health = 0.0
+	if not is_instance_valid(camera):
+		return
+	var origin := camera.global_position
+	var direction := -camera.global_transform.basis.z
+	var query := PhysicsRayQueryParameters3D.create(origin, origin + direction * 70.0)
+	query.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return
+	var target: Object = hit["collider"]
+	if target == null or not target.has_method("take_damage"):
+		return
+	aiming_at_enemy = true
+	aim_target_health = float(target.get("health"))
+	aim_target_max_health = float(target.get("max_health"))
+
+func has_active_echo() -> bool:
+	return is_instance_valid(ghost)
 
 func _register_combo() -> void:
 	combo_count += 1
@@ -383,6 +414,7 @@ func _update_ghost(delta: float) -> void:
 
 func damage(amount: float) -> void:
 	health = maxf(0.0, health - amount)
+	damage_feedback_timer = 1.0
 	combo_count = 0
 	combo_timer = 0.0
 
