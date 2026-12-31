@@ -447,14 +447,14 @@ func _physics_process(delta: float) -> void:
 			attack_ring.scale = Vector3.ONE * ring_scale
 
 	var chase_position_before_move := global_position
+	var commanded_horizontal_speed := Vector2(velocity.x, velocity.z).length()
 	velocity.y -= 20.0 * delta
 	move_and_slide()
-	_update_stuck_recovery(chase_position_before_move, delta)
+	_update_stuck_recovery(chase_position_before_move, commanded_horizontal_speed, delta)
 
-func _update_stuck_recovery(previous_position: Vector3, delta: float) -> void:
+func _update_stuck_recovery(previous_position: Vector3, commanded_speed: float, delta: float) -> void:
 	var moved := Vector2(global_position.x - previous_position.x, global_position.z - previous_position.z).length()
-	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
-	if attack_state == AttackState.CHASE and horizontal_speed > 1.0 and moved < delta * 0.38:
+	if attack_state == AttackState.CHASE and commanded_speed > 1.0 and moved < delta * 0.38:
 		stuck_timer += delta
 	else:
 		stuck_timer = maxf(0.0, stuck_timer - delta * 2.0)
