@@ -26,8 +26,9 @@ A retro-CGI biomechanical arena FPS prototype built for Godot 4.8.
 - Retro instrument HUD with vitality, Resonance, Echo and Deflect readouts
 - Enclosed two-storey Reactor Bay, 44 × 44 units, with an upper service-ring balcony, open central atrium, two broad connecting ramps, solid perimeter walls, reactor gantry, floor inlays and mixed practical lighting
 - Retro post-processing: low-resolution color quantization, dithering, scanlines and restrained vignette
-- Procedural weapon, dash, Echo, deflect, impact and reactor ambience audio; enemy warning and defeat sounds are spatialized in 3D
-- Pause menu with Resume, Restart, Exit, master-volume slider and persistent virtual-control toggle
+- Softer procedural sound effects with reduced noise and a low-pass filter to tame sharp high frequencies; enemy cues remain spatialized in 3D
+- Quiet, beatless reactor background score layered under the machinery hum, with separate sound-effect and ambience/score volume controls
+- Pause menu with Resume, Restart, Exit, master, sound-effect and ambience/score volume sliders, plus persistent virtual-control toggle
 - Adaptive mobile touch layer: left virtual joystick, right-side drag camera look, jump, dash and Echo buttons, plus a pause shortcut
 - Touchscreen HUD layout keeps health and status readouts clear of the virtual controls, with compact bottom-center indicators and responsive resizing
 - Touch controls auto-enable on touch-capable devices and can be toggled from the pause menu; the pause shortcut remains available when the rest of the overlay is hidden
