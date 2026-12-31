@@ -9,6 +9,7 @@ const RECORD_TIME := 2.4
 var health := 100.0
 var hurt_cooldown := 0.0
 var damage_feedback_timer := 0.0
+var hit_confirm_timer := 0.0
 var resonance := 0.0
 var combo_count := 0
 var combo_timer := 0.0
@@ -137,6 +138,7 @@ func _physics_process(delta: float) -> void:
 	afterimage_cooldown = maxf(0.0, afterimage_cooldown - delta)
 	hurt_cooldown = maxf(0.0, hurt_cooldown - delta)
 	damage_feedback_timer = maxf(0.0, damage_feedback_timer - delta)
+	hit_confirm_timer = maxf(0.0, hit_confirm_timer - delta)
 	_update_resonance(delta)
 	recoil = move_toward(recoil, 0.0, delta * 4.5)
 	if is_instance_valid(weapon):
@@ -220,6 +222,7 @@ func shoot() -> void:
 	var end_point: Vector3 = hit["position"] if not hit.is_empty() else destination
 	if not hit.is_empty() and hit["collider"].has_method("take_damage"):
 		hit["collider"].call("take_damage", 43.0 if is_overdrive else 34.0)
+		hit_confirm_timer = 0.16
 		_register_combo()
 		_add_resonance(7.0 + minf(float(combo_count), 9.0) * 1.25)
 		_spawn_beam(origin, end_point, Color(1.0, 0.32, 0.1), 0.04, 0.13)
