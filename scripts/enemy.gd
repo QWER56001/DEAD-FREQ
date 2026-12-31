@@ -100,14 +100,14 @@ func _build_body() -> void:
 	left_leg = Node3D.new()
 	left_leg.position = Vector3(-0.14, -0.23, 0)
 	visual_root.add_child(left_leg)
-	_part(left_leg, _box_mesh(Vector3(0.17, 0.39, 0.19)), Vector3(0, -0.19, 0), dark)
-	_part(left_leg, _box_mesh(Vector3(0.22, 0.11, 0.31)), Vector3(0, -0.41, -0.055), edge)
+	_part(left_leg, _box_mesh(Vector3(0.17, 0.55, 0.19)), Vector3(0, -0.26, 0), dark)
+	_part(left_leg, _box_mesh(Vector3(0.22, 0.11, 0.31)), Vector3(0, -0.56, -0.055), edge)
 
 	right_leg = Node3D.new()
 	right_leg.position = Vector3(0.14, -0.23, 0)
 	visual_root.add_child(right_leg)
-	_part(right_leg, _box_mesh(Vector3(0.17, 0.39, 0.19)), Vector3(0, -0.19, 0), dark)
-	_part(right_leg, _box_mesh(Vector3(0.22, 0.11, 0.31)), Vector3(0, -0.41, -0.055), edge)
+	_part(right_leg, _box_mesh(Vector3(0.17, 0.55, 0.19)), Vector3(0, -0.26, 0), dark)
+	_part(right_leg, _box_mesh(Vector3(0.22, 0.11, 0.31)), Vector3(0, -0.56, -0.055), edge)
 
 	# The rear exhaust spine breaks the otherwise human outline.
 	for i in range(3):
