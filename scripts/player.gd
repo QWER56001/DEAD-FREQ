@@ -164,7 +164,7 @@ func _record(delta: float) -> void:
 		"position": global_position,
 		"yaw": rotation.y
 	})
-	while snapshots.size() > int(RECORD_TIME / RECORD_STEP) + 2:
+	while not snapshots.is_empty() and float(snapshots[0]["time"]) < record_elapsed - RECORD_TIME:
 		snapshots.pop_front()
 	if not snapshots.is_empty():
 		var oldest_time := float(snapshots[0]["time"])
