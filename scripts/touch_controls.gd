@@ -13,7 +13,7 @@ var move_value := Vector2.ZERO
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_STOP
+	mouse_filter = Control.MOUSE_FILTER_PASS
 	focus_mode = Control.FOCUS_NONE
 	resized.connect(queue_redraw)
 	queue_redraw()
@@ -44,6 +44,9 @@ func _gui_input(event: InputEvent) -> void:
 			_update_move(drag.position)
 		elif drag.index == look_touch_index:
 			look_dragged.emit(drag.relative)
+		accept_event()
+	elif DisplayServer.is_touchscreen_available() and (event is InputEventMouseButton or event is InputEventMouseMotion):
+		# Suppress synthetic mouse clicks on mobile; screen-touch events drive the overlay directly.
 		accept_event()
 
 func _handle_touch_begin(index: int, position: Vector2) -> void:
