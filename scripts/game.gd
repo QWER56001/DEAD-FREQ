@@ -47,6 +47,9 @@ var kills := 0
 var wave_active := false
 var intermission_timer := 0.0
 
+const ARENA_HALF_SIZE := 30.0
+const UPPER_WALK_CENTER := 22.1
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	touch_controls_enabled = _load_touch_controls_setting()
@@ -100,18 +103,18 @@ func _build_upper_deck(deck_material: Material, trim_material: Material, dark_ma
 	# A continuous upper service ring surrounds a large open atrium above the lower arena.
 	var deck_y := 2.75
 	var deck_thickness := 0.4
-	var north_south_size := Vector3(44.0, deck_thickness, 7.8)
-	var east_west_size := Vector3(7.8, deck_thickness, 28.4)
-	_box(Vector3(0, deck_y, -18.1), north_south_size, deck_material)
-	_box(Vector3(0, deck_y, 18.1), north_south_size, deck_material)
-	_box(Vector3(-18.1, deck_y, 0), east_west_size, deck_material)
-	_box(Vector3(18.1, deck_y, 0), east_west_size, deck_material)
+	var north_south_size := Vector3(60.0, deck_thickness, 15.8)
+	var east_west_size := Vector3(15.8, deck_thickness, 28.4)
+	_box(Vector3(0, deck_y, -UPPER_WALK_CENTER), north_south_size, deck_material)
+	_box(Vector3(0, deck_y, UPPER_WALK_CENTER), north_south_size, deck_material)
+	_box(Vector3(-UPPER_WALK_CENTER, deck_y, 0), east_west_size, deck_material)
+	_box(Vector3(UPPER_WALK_CENTER, deck_y, 0), east_west_size, deck_material)
 
 	var deck_top := deck_y + deck_thickness * 0.5
 	for side in [-1.0, 1.0]:
-		_mesh_box(Vector3(0, deck_top + 0.025, side * 18.1), Vector3(42.8, 0.05, 0.08), trim_material)
-		_mesh_box(Vector3(side * 18.1, deck_top + 0.025, 0), Vector3(0.08, 0.05, 27.1), trim_material)
-		_mesh_box(Vector3(side * 18.1, deck_top + 0.03, 0), Vector3(0.16, 0.06, 3.2), cyan_material)
+		_mesh_box(Vector3(0, deck_top + 0.025, side * UPPER_WALK_CENTER), Vector3(58.8, 0.05, 0.08), trim_material)
+		_mesh_box(Vector3(side * UPPER_WALK_CENTER, deck_top + 0.025, 0), Vector3(0.08, 0.05, 27.8), trim_material)
+		_mesh_box(Vector3(side * UPPER_WALK_CENTER, deck_top + 0.03, 0), Vector3(0.16, 0.06, 3.2), cyan_material)
 	# Inner atrium guardrails leave wide openings where the two ramps arrive.
 	for side in [-1.0, 1.0]:
 		_box(Vector3(side * 14.34, deck_top + 0.58, 0), Vector3(0.18, 1.16, 28.4), dark_material)
@@ -129,9 +132,9 @@ func _build_upper_deck(deck_material: Material, trim_material: Material, dark_ma
 		for edge in [-1.0, 1.0]:
 			_ramp_box(Vector3(edge * 3.28, ramp_center_y + 0.28, ramp_z), Vector3(0.18, 0.72, ramp_length), Vector3(ramp_rotation, 0, 0), dark_material)
 			_ramp_box(Vector3(edge * 3.28, ramp_center_y + 0.64, ramp_z), Vector3(0.24, 0.09, ramp_length), Vector3(ramp_rotation, 0, 0), trim_material)
-		_mesh_box(Vector3(0, deck_top + 0.045, side * 18.1), Vector3(6.2, 0.07, 0.22), amber_material)
+		_mesh_box(Vector3(0, deck_top + 0.045, side * 14.45), Vector3(6.2, 0.07, 0.22), amber_material)
 	# Practical lights make the elevated walkways readable from below and above.
-	for point in [Vector3(-18.0, 5.25, 0), Vector3(18.0, 5.25, 0), Vector3(0, 5.25, -18.0), Vector3(0, 5.25, 18.0)]:
+	for point in [Vector3(-22.1, 5.25, 0), Vector3(22.1, 5.25, 0), Vector3(0, 5.25, -22.1), Vector3(0, 5.25, 22.1)]:
 		var upper_light := OmniLight3D.new()
 		upper_light.position = point
 		upper_light.light_color = Color(0.58, 0.82, 0.76)
@@ -139,8 +142,8 @@ func _build_upper_deck(deck_material: Material, trim_material: Material, dark_ma
 		upper_light.omni_range = 8.5
 		upper_light.shadow_enabled = false
 		add_child(upper_light)
-	_mesh_box(Vector3(0, 5.78, -18.1), Vector3(18.0, 0.08, 0.1), cyan_material)
-	_mesh_box(Vector3(0, 5.78, 18.1), Vector3(18.0, 0.08, 0.1), cyan_material)
+	_mesh_box(Vector3(0, 5.78, -22.1), Vector3(24.0, 0.08, 0.1), cyan_material)
+	_mesh_box(Vector3(0, 5.78, 22.1), Vector3(24.0, 0.08, 0.1), cyan_material)
 	# Upper service cabinets and low cover break up long sight lines without blocking the route.
 	for side in [-1.0, 1.0]:
 		for z in [-6.4, 6.4]:
@@ -180,28 +183,28 @@ func _build_arena() -> void:
 	var cyan := _mat(Color(0.08, 0.34, 0.32), Color(0.035, 0.48, 0.42), 0.5)
 
 	# One architectural footprint: a heavy floor, an upper service ring and four structural corners.
-	_box(Vector3(0, -0.5, 0), Vector3(44, 1, 44), concrete)
-	_box(Vector3(0, 6.35, 0), Vector3(44, 0.35, 44), dark_metal)
+	_box(Vector3(0, -0.5, 0), Vector3(60, 1, 60), concrete)
+	_box(Vector3(0, 6.35, 0), Vector3(60, 0.35, 60), dark_metal)
 
 	# Solid collision walls close the arena perimeter and prevent falls into the void.
-	_box(Vector3(0, 3.1, -22.0), Vector3(44.0, 6.2, 0.65), raised_metal)
-	_box(Vector3(0, 3.1, 22.0), Vector3(44.0, 6.2, 0.65), raised_metal)
-	_box(Vector3(-22.0, 3.1, 0), Vector3(0.65, 6.2, 44.0), raised_metal)
-	_box(Vector3(22.0, 3.1, 0), Vector3(0.65, 6.2, 44.0), raised_metal)
-	_mesh_box(Vector3(0, 5.96, -21.62), Vector3(43.4, 0.12, 0.08), edge_metal)
-	_mesh_box(Vector3(0, 5.96, 21.62), Vector3(43.4, 0.12, 0.08), edge_metal)
-	_mesh_box(Vector3(-21.62, 5.96, 0), Vector3(0.08, 0.12, 43.4), edge_metal)
-	_mesh_box(Vector3(21.62, 5.96, 0), Vector3(0.08, 0.12, 43.4), edge_metal)
+	_box(Vector3(0, 3.1, -30.0), Vector3(60.0, 6.2, 0.65), raised_metal)
+	_box(Vector3(0, 3.1, 30.0), Vector3(60.0, 6.2, 0.65), raised_metal)
+	_box(Vector3(-30.0, 3.1, 0), Vector3(0.65, 6.2, 60.0), raised_metal)
+	_box(Vector3(30.0, 3.1, 0), Vector3(0.65, 6.2, 60.0), raised_metal)
+	_mesh_box(Vector3(0, 5.96, -29.62), Vector3(59.4, 0.12, 0.08), edge_metal)
+	_mesh_box(Vector3(0, 5.96, 29.62), Vector3(59.4, 0.12, 0.08), edge_metal)
+	_mesh_box(Vector3(-29.62, 5.96, 0), Vector3(0.08, 0.12, 59.4), edge_metal)
+	_mesh_box(Vector3(29.62, 5.96, 0), Vector3(0.08, 0.12, 59.4), edge_metal)
 
 	_build_upper_deck(raised_metal, edge_metal, dark_metal, amber, cyan)
 
 	# Floor plates and seams are deliberately grouped into broad lanes, not a random grid.
-	for i in range(11):
-		var lane := -20.0 + float(i) * 4.0
-		_mesh_box(Vector3(lane, 0.012, 0), Vector3(0.035, 0.018, 41.0), edge_metal)
-		_mesh_box(Vector3(0, 0.013, lane), Vector3(41.0, 0.018, 0.035), edge_metal)
-		_mesh_box(Vector3(lane, 0.018, -20.6), Vector3(2.6, 0.025, 0.16), dark_metal)
-		_mesh_box(Vector3(lane, 0.018, 20.6), Vector3(2.6, 0.025, 0.16), dark_metal)
+	for i in range(15):
+		var lane := -28.0 + float(i) * 4.0
+		_mesh_box(Vector3(lane, 0.012, 0), Vector3(0.035, 0.018, 57.0), edge_metal)
+		_mesh_box(Vector3(0, 0.013, lane), Vector3(57.0, 0.018, 0.035), edge_metal)
+		_mesh_box(Vector3(lane, 0.018, -28.6), Vector3(2.6, 0.025, 0.16), dark_metal)
+		_mesh_box(Vector3(lane, 0.018, 28.6), Vector3(2.6, 0.025, 0.16), dark_metal)
 
 	# A double inlaid ring creates a central combat landmark without blocking the route.
 	_mesh_torus(Vector3(0, 0.035, 0), 5.25, 5.12, edge_metal, Vector3(PI / 2.0, 0, 0))
@@ -213,16 +216,16 @@ func _build_arena() -> void:
 		marker.rotation.y = -angle
 
 	# Large corner supports; the pale bands are the arena's readable navigation markers.
-	for x in [-19.0, 19.0]:
-		for z in [-19.0, 19.0]:
+	for x in [-26.0, 26.0]:
+		for z in [-26.0, 26.0]:
 			_box(Vector3(x, 2.6, z), Vector3(2.1, 5.2, 2.1), raised_metal)
 			_mesh_box(Vector3(x, 4.65, z), Vector3(2.18, 0.18, 2.18), edge_metal)
 			_mesh_box(Vector3(x, 1.05, z), Vector3(2.25, 0.16, 2.25), dark_metal)
 			_mesh_box(Vector3(x, 3.2, z - 1.07), Vector3(1.35, 0.09, 0.035), cyan)
 
 	# Four chest-high obstacles make the arena playable, with contrasting upper caps.
-	for x in [-9.0, 9.0]:
-		for z in [-9.0, 9.0]:
+	for x in [-12.0, 12.0]:
+		for z in [-12.0, 12.0]:
 			_box(Vector3(x, 1.8, z), Vector3(1.55, 3.6, 1.55), raised_metal)
 			_mesh_box(Vector3(x, 3.66, z), Vector3(1.75, 0.12, 1.75), amber)
 			_mesh_box(Vector3(x, 0.12, z), Vector3(1.7, 0.12, 1.7), dark_metal)
@@ -230,19 +233,19 @@ func _build_arena() -> void:
 				_mesh_box(Vector3(x + side * 0.79, 1.8, z), Vector3(0.045, 2.7, 0.8), edge_metal)
 
 	# Wall recesses and light strips make the room feel constructed instead of boxed in.
-	for i in range(9):
-		var t := -16.0 + float(i) * 4.0
+	for i in range(13):
+		var t := -24.0 + float(i) * 4.0
 		for side in [-1.0, 1.0]:
-			_mesh_box(Vector3(t, 3.5, side * 21.43), Vector3(2.5, 3.2, 0.12), dark_metal)
-			_mesh_box(Vector3(t, 5.28, side * 21.34), Vector3(2.2, 0.08, 0.08), amber)
-			_mesh_box(Vector3(side * 21.43, 3.5, t), Vector3(0.12, 3.2, 2.5), dark_metal)
-			_mesh_box(Vector3(side * 21.34, 5.28, t), Vector3(0.08, 0.08, 2.2), cyan)
+			_mesh_box(Vector3(t, 3.5, side * 29.43), Vector3(2.5, 3.2, 0.12), dark_metal)
+			_mesh_box(Vector3(t, 5.28, side * 29.34), Vector3(2.2, 0.08, 0.08), amber)
+			_mesh_box(Vector3(side * 29.43, 3.5, t), Vector3(0.12, 3.2, 2.5), dark_metal)
+			_mesh_box(Vector3(side * 29.34, 5.28, t), Vector3(0.08, 0.08, 2.2), cyan)
 
 	# A suspended reactor gantry ties the four walls together.
-	for x in [-16.0, 0.0, 16.0]:
-		_mesh_box(Vector3(x, 5.92, 0), Vector3(0.24, 0.32, 38.0), edge_metal)
-	for z in [-16.0, 0.0, 16.0]:
-		_mesh_box(Vector3(0, 5.92, z), Vector3(38.0, 0.32, 0.24), edge_metal)
+	for x in [-24.0, 0.0, 24.0]:
+		_mesh_box(Vector3(x, 5.92, 0), Vector3(0.24, 0.32, 54.0), edge_metal)
+	for z in [-24.0, 0.0, 24.0]:
+		_mesh_box(Vector3(0, 5.92, z), Vector3(54.0, 0.32, 0.24), edge_metal)
 
 	reactor_root = Node3D.new()
 	reactor_root.name = "SuspendedReactor"
@@ -274,9 +277,9 @@ func _build_arena() -> void:
 	_mesh_torus(Vector3(0, -1.02, 0), 0.62, 0.54, cyan, Vector3(PI / 2.0, 0, 0), reactor_root)
 
 	# Organic growth is concentrated at the perimeter and feeds back into the structure.
-	for i in range(18):
-		var angle := TAU * float(i) / 18.0
-		var radius := randf_range(17.0, 20.8)
+	for i in range(28):
+		var angle := TAU * float(i) / 28.0
+		var radius := randf_range(23.0, 28.2)
 		var point := Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
 		var stalk_height := randf_range(0.8, 2.0)
 		var stalk := _mesh_box(point + Vector3(0, stalk_height * 0.5, 0), Vector3(0.13, stalk_height, 0.13), _mat(Color(0.2, 0.09, 0.07), Color(0.16, 0.018, 0.007)), self)
@@ -300,7 +303,7 @@ func _build_arena() -> void:
 	key_light.shadow_enabled = true
 	add_child(key_light)
 	# Broad neutral fill lights lift the machinery without bleaching its amber/cyan accents.
-	for point in [Vector3(-11.0, 5.45, -11.0), Vector3(11.0, 5.45, -11.0), Vector3(-11.0, 5.45, 11.0), Vector3(11.0, 5.45, 11.0)]:
+	for point in [Vector3(-16.0, 5.45, -16.0), Vector3(16.0, 5.45, -16.0), Vector3(-16.0, 5.45, 16.0), Vector3(16.0, 5.45, 16.0)]:
 		var fill := OmniLight3D.new()
 		fill.position = point
 		fill.light_color = Color(0.78, 0.86, 0.82)
@@ -308,7 +311,7 @@ func _build_arena() -> void:
 		fill.omni_range = 16.0
 		fill.shadow_enabled = false
 		add_child(fill)
-	for point in [Vector3(-15, 4.7, -15), Vector3(15, 4.7, -15), Vector3(-15, 4.7, 15), Vector3(15, 4.7, 15)]:
+	for point in [Vector3(-21, 4.7, -21), Vector3(21, 4.7, -21), Vector3(-21, 4.7, 21), Vector3(21, 4.7, 21)]:
 		var light := OmniLight3D.new()
 		light.position = point
 		light.light_color = Color(0.95, 0.32, 0.16)
@@ -426,26 +429,26 @@ func _start_next_wave() -> void:
 func _random_spawn_point() -> Vector3:
 	var on_upper_level := is_instance_valid(player) and player.global_position.y > 2.7
 	var candidate := Vector3.ZERO
-	for attempt in range(32):
+	for attempt in range(48):
 		if on_upper_level:
 			var side := randi_range(0, 3)
 			var lane := randf_range(-13.0, 13.0)
 			match side:
 				0:
-					candidate = Vector3(lane, 3.85, -18.1)
+					candidate = Vector3(lane, 3.85, -UPPER_WALK_CENTER)
 				1:
-					candidate = Vector3(lane, 3.85, 18.1)
+					candidate = Vector3(lane, 3.85, UPPER_WALK_CENTER)
 				2:
-					candidate = Vector3(-18.1, 3.85, lane * 0.78)
+					candidate = Vector3(-UPPER_WALK_CENTER, 3.85, lane * 0.78)
 				_:
-					candidate = Vector3(18.1, 3.85, lane * 0.78)
+					candidate = Vector3(UPPER_WALK_CENTER, 3.85, lane * 0.78)
 			if absf(candidate.x) > 17.0 and absf(absf(candidate.z) - 6.4) < 1.8:
 				continue
 		else:
 			var angle := randf() * TAU
-			var radius := randf_range(10.8, 13.3)
+			var radius := randf_range(18.0, 24.0)
 			candidate = Vector3(cos(angle) * radius, 0.85, sin(angle) * radius)
-			if absf(absf(candidate.x) - 9.0) < 1.25 and absf(absf(candidate.z) - 9.0) < 1.25:
+			if absf(absf(candidate.x) - 12.0) < 1.25 and absf(absf(candidate.z) - 12.0) < 1.25:
 				continue
 		if not is_instance_valid(player) or candidate.distance_to(player.global_position) > 8.0:
 			return candidate
