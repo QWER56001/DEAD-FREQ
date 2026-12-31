@@ -22,6 +22,7 @@ var health_fill: MeshInstance3D
 var visual_root: Node3D
 var orbit_root: Node3D
 var anim_time := 0.0
+var hit_reaction_timer := 0.0
 var is_defeated := false
 
 func configure_for_wave(wave: int) -> void:
@@ -171,12 +172,16 @@ func _physics_process(delta: float) -> void:
 
 	anim_time += delta
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
+	hit_reaction_timer = maxf(0.0, hit_reaction_timer - delta)
 
 	if is_instance_valid(visual_root):
-		var hover := sin(anim_time * (5.0 if attack_state == AttackState.WINDUP else 2.8)) * (0.035 if attack_state == AttackState.WINDUP else 0.075)
+		var winding_up := attack_state == AttackState.WINDUP
+		var hover := sin(anim_time * (5.0 if winding_up else 2.8)) * (0.035 if winding_up else 0.075)
 		visual_root.position.y = 0.16 + hover
-		var pulse := 1.0 + (0.035 * sin(anim_time * 23.0) if attack_state == AttackState.WINDUP else 0.0)
-		visual_root.scale = Vector3.ONE * pulse
+		var windup_pulse := 0.035 * sin(anim_time * 23.0) if winding_up else 0.0
+		var hit_pulse := 0.085 * clampf(hit_reaction_timer / 0.16, 0.0, 1.0)
+		visual_root.scale = Vector3.ONE * (1.0 + windup_pulse + hit_pulse)
+		visual_root.rotation.z = sin(anim_time * 38.0) * 0.045 * clampf(hit_reaction_timer / 0.16, 0.0, 1.0)
 	if is_instance_valid(orbit_root):
 		var spin_rate := 2.9 if attack_state == AttackState.WINDUP else 0.82
 		orbit_root.rotation.y += delta * spin_rate
@@ -269,6 +274,7 @@ func _perform_attack() -> void:
 
 func on_parried() -> void:
 	stagger_timer = 0.62
+	hit_reaction_timer = 0.2
 	attack_state = AttackState.RECOVERY
 	recovery_timer = 0.0
 	attack_warning = false
@@ -292,6 +298,7 @@ func take_damage(amount: float) -> void:
 		return
 	health = maxf(0.0, health - amount)
 	stagger_timer = maxf(stagger_timer, 0.09)
+	hit_reaction_timer = 0.16
 	attack_state = AttackState.RECOVERY
 	recovery_timer = 0.0
 	attack_warning = false
@@ -304,4 +311,13 @@ func take_damage(amount: float) -> void:
 	if health <= 0.0:
 		is_defeated = true
 		defeated.emit()
-		queue_free()
+		set_physics_process(false)
+		for child in get_children():
+			if child is CollisionShape3D:
+				child.set_deferred("disabled", true)
+		var death_tween := create_tween()
+		death_tween.set_parallel(true)
+		death_tween.tween_property(visual_root, "scale", Vector3(0.01, 0.01, 0.01), 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+		death_tween.tween_property(visual_root, "rotation:z", PI * 0.6, 0.28)
+		death_tween.tween_property(visual_root, "position:y", -0.25, 0.28)
+		death_tween.chain().tween_callback(queue_free)
