@@ -207,6 +207,7 @@ func _physics_process(delta: float) -> void:
 		stagger_timer = maxf(0.0, stagger_timer - delta)
 		attack_warning = false
 		attack_state = AttackState.RECOVERY
+		recovery_timer = 0.0
 		velocity.x = move_toward(velocity.x, 0.0, 30.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, 30.0 * delta)
 	elif attack_state == AttackState.WINDUP:
@@ -267,9 +268,9 @@ func _perform_attack() -> void:
 			player.call("damage", attack_damage)
 
 func on_parried() -> void:
-	stagger_timer = 0.82
+	stagger_timer = 0.62
 	attack_state = AttackState.RECOVERY
-	recovery_timer = 0.82
+	recovery_timer = 0.0
 	attack_warning = false
 	if is_instance_valid(core_material):
 		core_material.emission = Color(0.08, 1.0, 0.82) * 1.5
@@ -291,6 +292,9 @@ func take_damage(amount: float) -> void:
 		return
 	health = maxf(0.0, health - amount)
 	stagger_timer = maxf(stagger_timer, 0.09)
+	attack_state = AttackState.RECOVERY
+	recovery_timer = 0.0
+	attack_warning = false
 	_update_health_bar()
 	if is_instance_valid(core_material):
 		core_material.emission = Color(1.0, 0.72, 0.42) * 1.35
