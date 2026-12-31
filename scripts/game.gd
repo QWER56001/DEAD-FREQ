@@ -35,6 +35,8 @@ var pause_layer: CanvasLayer
 var pause_panel: PanelContainer
 var master_volume_slider: HSlider
 var touch_controls_check: CheckButton
+var help_label: Label
+var hud_plates: Dictionary = {}
 var touch_controls_enabled := false
 var is_paused := false
 
@@ -483,6 +485,7 @@ func _add_hud_plate(plate_name: String, anchor: int, plate_position: Vector2, pl
 	style.shadow_size = 4
 	plate.add_theme_stylebox_override("panel", style)
 	hud.add_child(plate)
+	hud_plates[plate_name] = plate
 	return plate
 
 func _build_hud() -> void:
@@ -698,14 +701,130 @@ func _build_hud() -> void:
 	weapon_label.add_theme_color_override("font_color", Color(0.82, 0.87, 0.78))
 	hud.add_child(weapon_label)
 
-	var help := Label.new()
-	help.text = "WASD / TOUCH STICK MOVE   MOUSE / SWIPE LOOK   SPACE / TOUCH JUMP   SHIFT / TOUCH DASH   E ECHO   ESC / II PAUSE"
-	help.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	help.position = Vector2(270, -18)
-	help.add_theme_font_size_override("font_size", 12)
-	help.add_theme_color_override("font_color", Color(0.48, 0.56, 0.54))
-	hud.add_child(help)
+	help_label = Label.new()
+	help_label.text = "WASD / TOUCH STICK MOVE   MOUSE / SWIPE LOOK   SPACE / TOUCH JUMP   SHIFT / TOUCH DASH   E ECHO   ESC / II PAUSE"
+	help_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	help_label.position = Vector2(270, -18)
+	help_label.add_theme_font_size_override("font_size", 12)
+	help_label.add_theme_color_override("font_color", Color(0.48, 0.56, 0.54))
+	hud.add_child(help_label)
+	get_viewport().size_changed.connect(_layout_hud)
+	_layout_hud()
 	_build_pause_menu()
+
+func _layout_hud() -> void:
+	if not is_instance_valid(hud):
+		return
+	var mobile := DisplayServer.is_touchscreen_available()
+	var vitality_plate := hud_plates.get("VitalityPlate") as Panel
+	var deflect_plate := hud_plates.get("DeflectPlate") as Panel
+	var resonance_plate := hud_plates.get("ResonancePlate") as Panel
+	if mobile:
+		# Keep the lower corners clear for the virtual stick and action buttons.
+		if is_instance_valid(vitality_plate):
+			vitality_plate.set_anchors_preset(Control.PRESET_TOP_LEFT)
+			vitality_plate.position = Vector2(12, 82)
+			vitality_plate.size = Vector2(224, 48)
+		if is_instance_valid(deflect_plate):
+			deflect_plate.visible = false
+		if is_instance_valid(health_label):
+			health_label.set_anchors_preset(Control.PRESET_TOP_LEFT)
+			health_label.position = Vector2(24, 86)
+			health_label.add_theme_font_size_override("font_size", 13)
+		if is_instance_valid(health_bar):
+			health_bar.set_anchors_preset(Control.PRESET_TOP_LEFT)
+			health_bar.position = Vector2(24, 111)
+			health_bar.size = Vector2(198, 8)
+		if is_instance_valid(parry_label):
+			parry_label.visible = false
+		if is_instance_valid(target_panel):
+			target_panel.position = Vector2(-252, 76)
+			target_panel.size = Vector2(232, 128)
+			target_panel.custom_minimum_size = Vector2(232, 128)
+		if is_instance_valid(target_health_bar):
+			target_health_bar.custom_minimum_size = Vector2(208, 8)
+		if is_instance_valid(afterimage_label):
+			afterimage_label.position = Vector2(-202, 20)
+			afterimage_label.size = Vector2(178, 20)
+			afterimage_label.add_theme_font_size_override("font_size", 11)
+		if is_instance_valid(afterimage_bar):
+			afterimage_bar.position = Vector2(-202, 43)
+			afterimage_bar.size = Vector2(178, 6)
+		if is_instance_valid(weapon_label):
+			weapon_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+			weapon_label.position = Vector2(-90, -84)
+			weapon_label.size = Vector2(180, 18)
+			weapon_label.add_theme_font_size_override("font_size", 9)
+			weapon_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		if is_instance_valid(resonance_plate):
+			resonance_plate.position = Vector2(-112, -58)
+			resonance_plate.size = Vector2(224, 44)
+		if is_instance_valid(resonance_label):
+			resonance_label.position = Vector2(-101, -54)
+			resonance_label.size = Vector2(202, 15)
+			resonance_label.add_theme_font_size_override("font_size", 9)
+		if is_instance_valid(resonance_bar):
+			resonance_bar.position = Vector2(-101, -33)
+			resonance_bar.size = Vector2(202, 7)
+		if is_instance_valid(help_label):
+			help_label.visible = false
+		if is_instance_valid(stats_label):
+			stats_label.add_theme_font_size_override("font_size", 12)
+		if is_instance_valid(wave_label):
+			wave_label.add_theme_font_size_override("font_size", 10)
+	else:
+		if is_instance_valid(vitality_plate):
+			vitality_plate.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+			vitality_plate.position = Vector2(12, -110)
+			vitality_plate.size = Vector2(248, 90)
+		if is_instance_valid(deflect_plate):
+			deflect_plate.visible = true
+		if is_instance_valid(health_label):
+			health_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+			health_label.position = Vector2(24, -86)
+			health_label.add_theme_font_size_override("font_size", 16)
+		if is_instance_valid(health_bar):
+			health_bar.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+			health_bar.position = Vector2(24, -60)
+			health_bar.size = Vector2(220, 12)
+		if is_instance_valid(parry_label):
+			parry_label.visible = true
+		if is_instance_valid(target_panel):
+			target_panel.position = Vector2(-320, 86)
+			target_panel.size = Vector2(300, 128)
+			target_panel.custom_minimum_size = Vector2(300, 128)
+		if is_instance_valid(target_health_bar):
+			target_health_bar.custom_minimum_size = Vector2(260, 8)
+		if is_instance_valid(afterimage_label):
+			afterimage_label.position = Vector2(-270, 22)
+			afterimage_label.size = Vector2(245, 24)
+			afterimage_label.add_theme_font_size_override("font_size", 14)
+		if is_instance_valid(afterimage_bar):
+			afterimage_bar.position = Vector2(-270, 47)
+			afterimage_bar.size = Vector2(245, 7)
+		if is_instance_valid(weapon_label):
+			weapon_label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+			weapon_label.position = Vector2(-350, -94)
+			weapon_label.size = Vector2(330, 24)
+			weapon_label.add_theme_font_size_override("font_size", 12)
+			weapon_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		if is_instance_valid(resonance_plate):
+			resonance_plate.position = Vector2(-198, -87)
+			resonance_plate.size = Vector2(396, 63)
+		if is_instance_valid(resonance_label):
+			resonance_label.position = Vector2(-180, -66)
+			resonance_label.size = Vector2(360, 20)
+			resonance_label.add_theme_font_size_override("font_size", 12)
+		if is_instance_valid(resonance_bar):
+			resonance_bar.position = Vector2(-180, -43)
+			resonance_bar.size = Vector2(360, 10)
+		if is_instance_valid(help_label):
+			help_label.visible = true
+		if is_instance_valid(stats_label):
+			stats_label.add_theme_font_size_override("font_size", 17)
+		if is_instance_valid(wave_label):
+			wave_label.add_theme_font_size_override("font_size", 12)
+
 
 func _build_pause_menu() -> void:
 	pause_layer = CanvasLayer.new()
@@ -900,8 +1019,12 @@ func _update_hud(delta: float) -> void:
 	var health_ratio := clampf(float(health) / 100.0, 0.0, 1.0)
 
 	var current_level := 2 if player.global_position.y > 2.7 else 1
-	stats_label.text = "HOSTILES %02d     ELIMINATIONS %04d     LEVEL %02d" % [enemies.size(), kills, current_level]
-	wave_label.text = "SECTOR 01   /   INCURSION %02d" % wave if wave_active else "SECTOR CLEAR   /   NEXT INCURSION IN %.1f" % maxf(0.0, intermission_timer)
+	if DisplayServer.is_touchscreen_available():
+		stats_label.text = "HOSTILES %02d   /   KILLS %04d   /   LV %02d" % [enemies.size(), kills, current_level]
+		wave_label.text = "INCURSION %02d" % wave if wave_active else "SECTOR CLEAR  /  %.1f S" % maxf(0.0, intermission_timer)
+	else:
+		stats_label.text = "HOSTILES %02d     ELIMINATIONS %04d     LEVEL %02d" % [enemies.size(), kills, current_level]
+		wave_label.text = "SECTOR 01   /   INCURSION %02d" % wave if wave_active else "SECTOR CLEAR   /   NEXT INCURSION IN %.1f" % maxf(0.0, intermission_timer)
 	weapon_label.text = "%02d  /  %s   [1-4 / WHEEL]" % [int(player.get("weapon_index")) + 1, str(player.call("get_weapon_name"))]
 
 	health_label.text = "VITAL   %03d / 100" % health
