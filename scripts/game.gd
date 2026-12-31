@@ -229,14 +229,17 @@ func _mesh_torus(pos: Vector3, outer_radius: float, inner_radius: float, materia
 		parent.add_child(instance)
 	return instance
 
-func _mesh_box(pos: Vector3, size: Vector3, material: Material) -> MeshInstance3D:
+func _mesh_box(pos: Vector3, size: Vector3, material: Material, parent: Node3D = null) -> MeshInstance3D:
 	var instance := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
 	mesh.size = size
 	instance.mesh = mesh
 	instance.material_override = material
 	instance.position = pos
-	add_child(instance)
+	if parent == null:
+		add_child(instance)
+	else:
+		parent.add_child(instance)
 	return instance
 
 func _box(pos: Vector3, size: Vector3, material: Material) -> void:
