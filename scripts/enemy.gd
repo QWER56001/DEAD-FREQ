@@ -1,29 +1,43 @@
 extends CharacterBody3D
 
+signal defeated
+
 var health := 100.0
-var attack_timer := 0.0
+var move_speed := 4.2
+var attack_damage := 9.0
+var attack_interval := 0.9
+var attack_timer := 0.45
+var stagger_timer := 0.0
 var player: CharacterBody3D
-var hit_flash := 0.0
 var core_material: StandardMaterial3D
+var core_emission := Color(1.0, 0.055, 0.012)
+var is_defeated := false
+
+func configure_for_wave(wave: int) -> void:
+	var pressure := maxi(0, wave - 1)
+	health = 100.0 + float(pressure) * 8.0
+	move_speed = minf(4.2 + float(pressure) * 0.13, 5.4)
+	attack_damage = minf(9.0 + float(pressure) * 0.8, 14.0)
+	attack_interval = maxf(0.58, 0.9 - float(pressure) * 0.025)
 
 func _ready() -> void:
 	var collision := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
-	shape.radius = 0.48
-	shape.height = 1.65
+	shape.radius = 0.42
+	shape.height = 1.7
 	collision.shape = shape
 	add_child(collision)
 	_build_body()
 	player = get_tree().current_scene.get_node_or_null("Player") as CharacterBody3D
 
 func _material(color: Color, glow: Color = Color.BLACK) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = color
-	m.roughness = 0.7
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.7
 	if glow != Color.BLACK:
-		m.emission_enabled = true
-		m.emission = glow
-	return m
+		material.emission_enabled = true
+		material.emission = glow
+	return material
 
 func _part(mesh: Mesh, pos: Vector3, material: Material, rot: Vector3 = Vector3.ZERO) -> MeshInstance3D:
 	var instance := MeshInstance3D.new()
@@ -38,7 +52,7 @@ func _build_body() -> void:
 	var shell := _material(Color(0.19, 0.16, 0.14))
 	var dark := _material(Color(0.055, 0.065, 0.065))
 	var bone := _material(Color(0.43, 0.37, 0.29))
-	core_material = _material(Color(0.8, 0.16, 0.055), Color(1.0, 0.055, 0.012))
+	core_material = _material(Color(0.8, 0.16, 0.055), core_emission)
 	var torso := CapsuleMesh.new()
 	torso.radius = 0.38
 	torso.height = 1.48
@@ -68,7 +82,6 @@ func _build_body() -> void:
 		var leg := BoxMesh.new()
 		leg.size = Vector3(0.2, 0.68, 0.23)
 		_part(leg, Vector3(side * 0.2, -0.82, 0.02), dark, Vector3(0.12, 0, side * 0.06))
-	# Rear cable-spine.
 	for i in range(4):
 		var segment := SphereMesh.new()
 		segment.radius = 0.11
@@ -76,34 +89,42 @@ func _build_body() -> void:
 		_part(segment, Vector3(0, 0.38 - float(i) * 0.2, 0.35 + float(i) * 0.08), bone)
 
 func _physics_process(delta: float) -> void:
+	if is_defeated:
+		return
 	if not is_instance_valid(player):
 		player = get_tree().current_scene.get_node_or_null("Player") as CharacterBody3D
 		return
-	hit_flash = maxf(0.0, hit_flash - delta)
 	var offset := player.global_position - global_position
 	var distance := offset.length()
-	if distance > 1.45:
-		var dir := offset.normalized()
-		velocity.x = dir.x * 4.2
-		velocity.z = dir.z * 4.2
+	if stagger_timer > 0.0:
+		stagger_timer = maxf(0.0, stagger_timer - delta)
+		velocity.x = move_toward(velocity.x, 0.0, 30.0 * delta)
+		velocity.z = move_toward(velocity.z, 0.0, 30.0 * delta)
+	elif distance > 1.45:
+		var direction := offset.normalized()
+		velocity.x = direction.x * move_speed
+		velocity.z = direction.z * move_speed
 		look_at(Vector3(player.global_position.x, global_position.y, player.global_position.z), Vector3.UP)
 	else:
 		velocity.x = 0.0
 		velocity.z = 0.0
 		attack_timer -= delta
 		if attack_timer <= 0.0:
-			attack_timer = 0.85
+			attack_timer = attack_interval
 			if player.has_method("damage"):
-				player.damage(9.0)
+				player.call("damage", attack_damage)
 	velocity.y -= 20.0 * delta
 	move_and_slide()
 
 func take_damage(amount: float) -> void:
+	if is_defeated:
+		return
 	health -= amount
-	core_material.emission = Color(1.0, 0.7, 0.35)
+	stagger_timer = 0.12
+	core_material.emission = Color(1.0, 0.72, 0.42)
+	var tween := create_tween()
+	tween.tween_property(core_material, "emission", core_emission, 0.16)
 	if health <= 0.0:
+		is_defeated = true
+		defeated.emit()
 		queue_free()
-	else:
-		var tween := create_tween()
-		tween.tween_interval(0.07)
-		tween.tween_callback(func(): core_material.emission = Color(1.0, 0.055, 0.012))
