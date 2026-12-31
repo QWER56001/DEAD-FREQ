@@ -1,5 +1,7 @@
 extends CharacterBody3D
 
+signal pause_requested
+
 const SPEED := 9.0
 const JUMP_VELOCITY := 6.4
 const MOUSE_SENS := 0.0022
@@ -54,6 +56,12 @@ var weapon_models: Array[Node3D] = []
 var weapon_names: Array[String] = ["RESONANCE CARBINE", "BREACH SCATTERGUN", "PULSE LANCE", "GRAVITY MAUL"]
 var weapon_index := 0
 var aim_target_name := "UNKNOWN"
+var touch_controls_layer: CanvasLayer
+var touch_controls: Node
+var virtual_move := Vector2.ZERO
+var touch_fire_held := false
+var touch_dash_requested := false
+var touch_jump_requested := false
 
 func _ready() -> void:
 	var collision := CollisionShape3D.new()
@@ -70,6 +78,68 @@ func _ready() -> void:
 	add_child(camera)
 	_build_weapon()
 	_build_parry_visual()
+	_build_touch_controls()
+
+func _build_touch_controls() -> void:
+	touch_controls_layer = CanvasLayer.new()
+	touch_controls_layer.name = "TouchControlsLayer"
+	touch_controls_layer.layer = 2
+	touch_controls_layer.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(touch_controls_layer)
+
+	touch_controls = Control.new()
+	touch_controls.name = "TouchControls"
+	touch_controls.set_script(load("res://scripts/touch_controls.gd"))
+	touch_controls.process_mode = Node.PROCESS_MODE_PAUSABLE
+	touch_controls.set_anchors_preset(Control.PRESET_FULL_RECT)
+	touch_controls_layer.add_child(touch_controls)
+	touch_controls.connect("movement_changed", Callable(self, "_on_touch_movement_changed"))
+	touch_controls.connect("look_dragged", Callable(self, "_on_touch_look_dragged"))
+	touch_controls.connect("action_changed", Callable(self, "_on_touch_action_changed"))
+	touch_controls.connect("pause_pressed", Callable(self, "_on_touch_pause_pressed"))
+	touch_controls.call("set_controls_enabled", DisplayServer.is_touchscreen_available())
+
+func set_touch_controls_enabled(value: bool) -> void:
+	if is_instance_valid(touch_controls):
+		touch_controls.call("set_controls_enabled", value)
+	if not value:
+		virtual_move = Vector2.ZERO
+		touch_fire_held = false
+		touch_dash_requested = false
+		touch_jump_requested = false
+
+func _on_touch_movement_changed(value: Vector2) -> void:
+	virtual_move = value
+
+func _on_touch_look_dragged(relative: Vector2) -> void:
+	rotate_y(-relative.x * 0.0042)
+	pitch = clampf(pitch - relative.y * 0.0042, -1.35, 1.35)
+	camera.rotation.x = pitch
+
+func _on_touch_action_changed(action: StringName, pressed: bool) -> void:
+	match String(action):
+		"fire":
+			touch_fire_held = pressed
+			if pressed and fire_cooldown <= 0.0:
+				shoot()
+		"dash":
+			if pressed:
+				touch_dash_requested = true
+		"jump":
+			if pressed:
+				touch_jump_requested = true
+		"echo":
+			if pressed:
+				activate_afterimage()
+		"deflect":
+			if pressed:
+				begin_parry()
+		"swap":
+			if pressed:
+				cycle_weapon(1)
+
+func _on_touch_pause_pressed() -> void:
+	pause_requested.emit()
 
 func _material(color: Color, glow: Color = Color.BLACK) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
@@ -329,13 +399,16 @@ func _physics_process(delta: float) -> void:
 
 	if not is_on_floor():
 		velocity.y -= 20.0 * delta
-	elif Input.is_action_just_pressed("jump"):
+	elif Input.is_action_just_pressed("jump") or touch_jump_requested:
 		velocity.y = JUMP_VELOCITY
+		touch_jump_requested = false
 
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	input_dir = (input_dir + virtual_move).limit_length(1.0)
 	var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
 
-	if Input.is_action_just_pressed("dash") and dash_cooldown <= 0.0 and direction.length() > 0.1:
+	if (Input.is_action_just_pressed("dash") or touch_dash_requested) and dash_cooldown <= 0.0 and direction.length() > 0.1:
+		touch_dash_requested = false
 		dash_timer = 0.2
 		dash_cooldown = 0.95
 		velocity.x = direction.x * 23.0
@@ -354,6 +427,8 @@ func _physics_process(delta: float) -> void:
 	fire_cooldown = maxf(0.0, fire_cooldown - delta)
 	dash_cooldown = maxf(0.0, dash_cooldown - delta)
 	afterimage_cooldown = maxf(0.0, afterimage_cooldown - delta)
+	if touch_fire_held and fire_cooldown <= 0.0:
+		shoot()
 	parry_window_timer = maxf(0.0, parry_window_timer - delta)
 	parry_cooldown_timer = maxf(0.0, parry_cooldown_timer - delta)
 	parry_success_timer = maxf(0.0, parry_success_timer - delta)
