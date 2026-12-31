@@ -395,8 +395,9 @@ func _physics_process(delta: float) -> void:
 	input_dir = (input_dir + virtual_move).limit_length(1.0)
 	var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
 
-	if (Input.is_action_just_pressed("dash") or touch_dash_requested) and dash_cooldown <= 0.0 and direction.length() > 0.1:
-		touch_dash_requested = false
+	var dash_requested := Input.is_action_just_pressed("dash") or touch_dash_requested
+	touch_dash_requested = false
+	if dash_requested and dash_cooldown <= 0.0 and direction.length() > 0.1:
 		dash_timer = 0.2
 		dash_cooldown = 0.95
 		velocity.x = direction.x * 23.0
