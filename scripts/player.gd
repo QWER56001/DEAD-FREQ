@@ -341,7 +341,6 @@ func _create_echo_decoy() -> Node3D:
 	hologram.emission = Color(0.025, 0.42, 0.4)
 	hologram.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	hologram.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	hologram.no_depth_test = false
 
 	var torso_mesh := BoxMesh.new()
 	torso_mesh.size = Vector3(0.42, 0.68, 0.24)
