@@ -29,20 +29,51 @@ var anim_time := 0.0
 var health_bar_timer := 0.0
 var hit_reaction_timer := 0.0
 var is_defeated := false
+var variant_id := 0
+var type_name := "SENTINEL"
+var attack_range := 2.45
+var windup_duration := 0.48
+var hit_sound_timer := 0.0
+var core_normal_emission := Color(1.0, 0.045, 0.008)
 
-func configure_for_wave(wave: int) -> void:
+func configure_for_wave(wave: int, enemy_variant: int = 0) -> void:
 	var pressure := maxi(0, wave - 1)
-	max_health = 100.0 + float(pressure) * 8.0
+	variant_id = clampi(enemy_variant, 0, 2)
+	match variant_id:
+		0:
+			type_name = "SENTINEL"
+			max_health = 100.0 + float(pressure) * 8.0
+			move_speed = minf(4.2 + float(pressure) * 0.13, 5.4)
+			attack_damage = minf(9.0 + float(pressure) * 0.8, 14.0)
+			attack_interval = maxf(0.58, 0.9 - float(pressure) * 0.025)
+			attack_range = 2.45
+			windup_duration = 0.48
+			core_normal_emission = Color(1.0, 0.045, 0.008)
+		1:
+			type_name = "SKITTER"
+			max_health = 66.0 + float(pressure) * 5.0
+			move_speed = minf(6.7 + float(pressure) * 0.12, 8.0)
+			attack_damage = minf(7.0 + float(pressure) * 0.55, 11.0)
+			attack_interval = maxf(0.48, 0.68 - float(pressure) * 0.018)
+			attack_range = 1.8
+			windup_duration = 0.31
+			core_normal_emission = Color(0.12, 0.85, 0.68)
+		2:
+			type_name = "BULWARK"
+			max_health = 190.0 + float(pressure) * 15.0
+			move_speed = minf(2.55 + float(pressure) * 0.07, 3.2)
+			attack_damage = minf(18.0 + float(pressure) * 1.0, 24.0)
+			attack_interval = maxf(0.9, 1.32 - float(pressure) * 0.025)
+			attack_range = 3.0
+			windup_duration = 0.78
+			core_normal_emission = Color(1.0, 0.42, 0.06)
 	health = max_health
-	move_speed = minf(4.2 + float(pressure) * 0.13, 5.4)
-	attack_damage = minf(9.0 + float(pressure) * 0.8, 14.0)
-	attack_interval = maxf(0.58, 0.9 - float(pressure) * 0.025)
 
 func _ready() -> void:
 	var collision := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
-	shape.radius = 0.38
-	shape.height = 1.62
+	shape.radius = 0.38 if variant_id != 2 else 0.58
+	shape.height = 1.62 if variant_id != 2 else 2.05
 	collision.shape = shape
 	add_child(collision)
 	_build_body()
@@ -58,6 +89,21 @@ func _material(color: Color, glow: Color = Color.BLACK) -> StandardMaterial3D:
 		material.emission_enabled = true
 		material.emission = glow
 	return material
+
+func _biomass_material(base_color: Color, vein_color: Color, scale: float = 3.2) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = load("res://shaders/enemy_biomass.gdshader")
+	material.set_shader_parameter("base_color", base_color)
+	material.set_shader_parameter("vein_color", vein_color)
+	material.set_shader_parameter("surface_scale", scale)
+	material.set_shader_parameter("metalness", 0.12)
+	material.set_shader_parameter("roughness", 0.78)
+	return material
+
+func _play_sfx(sound_name: String) -> void:
+	var manager := get_tree().current_scene.get_node_or_null("AudioManager")
+	if is_instance_valid(manager) and manager.has_method("play_sfx"):
+		manager.call("play_sfx", sound_name)
 
 func _part(parent: Node3D, mesh: Mesh, pos: Vector3, material: Material, rot: Vector3 = Vector3.ZERO) -> MeshInstance3D:
 	var instance := MeshInstance3D.new()
@@ -78,11 +124,31 @@ func _build_body() -> void:
 	visual_root.position.y = 0.16
 	add_child(visual_root)
 
-	var shell := _material(Color(0.12, 0.16, 0.17))
-	var armor := _material(Color(0.29, 0.31, 0.28))
+	var shell_color := Color(0.12, 0.16, 0.17)
+	var armor_color := Color(0.29, 0.31, 0.28)
+	var vein_color := Color(0.32, 0.12, 0.08)
+	if variant_id == 1:
+		shell_color = Color(0.07, 0.2, 0.16)
+		armor_color = Color(0.18, 0.34, 0.27)
+		vein_color = Color(0.05, 0.48, 0.3)
+	elif variant_id == 2:
+		shell_color = Color(0.23, 0.19, 0.13)
+		armor_color = Color(0.42, 0.33, 0.2)
+		vein_color = Color(0.7, 0.3, 0.07)
+	var shell := _biomass_material(shell_color, vein_color, 3.7)
+	var armor := _biomass_material(armor_color, shell_color.darkened(0.25), 5.4)
 	var dark := _material(Color(0.035, 0.045, 0.05))
-	var cable := _material(Color(0.2, 0.095, 0.07))
-	core_material = _material(Color(0.85, 0.2, 0.07), Color(1.0, 0.045, 0.008))
+	var cable := _biomass_material(Color(0.2, 0.095, 0.07), vein_color, 7.2)
+	core_material = _material(Color(0.85, 0.2, 0.07), core_normal_emission)
+	if variant_id == 1:
+		core_material.albedo_color = Color(0.15, 0.88, 0.62)
+	elif variant_id == 2:
+		core_material.albedo_color = Color(1.0, 0.56, 0.12)
+	visual_root.scale = Vector3.ONE
+	if variant_id == 1:
+		visual_root.scale = Vector3(0.82, 1.08, 0.82)
+	elif variant_id == 2:
+		visual_root.scale = Vector3(1.32, 1.2, 1.32)
 
 	var shell_mesh := CylinderMesh.new()
 	shell_mesh.top_radius = 0.23
