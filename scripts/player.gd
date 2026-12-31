@@ -37,6 +37,8 @@ var pitch := 0.0
 var fire_cooldown := 0.0
 var aim_check_clock := 0.0
 var aiming_at_enemy := false
+var aim_target_health := 0.0
+var aim_target_max_health := 0.0
 var weapon: Node3D
 var weapon_home := Vector3(0.32, -0.28, -0.55)
 var recoil := 0.0
@@ -242,15 +244,24 @@ func shoot() -> void:
 
  
 func _update_aim_feedback() -> void:
+	aiming_at_enemy = false
+	aim_target_health = 0.0
+	aim_target_max_health = 0.0
 	if not is_instance_valid(camera):
-		aiming_at_enemy = false
 		return
 	var origin := camera.global_position
 	var destination := origin + -camera.global_transform.basis.z * 80.0
 	var query := PhysicsRayQueryParameters3D.create(origin, destination)
 	query.exclude = [get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	aiming_at_enemy = not hit.is_empty() and hit["collider"].has_method("take_damage")
+	if hit.is_empty():
+		return
+	var collider = hit["collider"]
+	if collider.has_method("take_damage"):
+		aiming_at_enemy = true
+		aim_target_health = float(collider.get("health"))
+		aim_target_max_health = float(collider.get("max_health"))
+
 
 func _register_combo() -> void:
 	combo_count += 1
