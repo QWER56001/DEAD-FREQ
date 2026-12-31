@@ -873,11 +873,13 @@ func _build_pause_menu() -> void:
 	pause_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	pause_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	pause_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	pause_scroll.follow_focus = true
 	pause_panel.add_child(pause_scroll)
 
 	pause_column = VBoxContainer.new()
 	pause_column.name = "PauseContent"
 	pause_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pause_column.custom_maximum_size = Vector2(400, 0)
 	pause_column.add_theme_constant_override("separation", 9)
 	pause_scroll.add_child(pause_column)
 
@@ -948,6 +950,8 @@ func _build_pause_menu() -> void:
 	if DisplayServer.is_touchscreen_available():
 		controls.text = "STICK MOVE  ·  SWIPE LOOK  ·  JUMP  ·  DASH  ·  ECHO"
 	controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	controls.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	controls.custom_maximum_size = Vector2(400, 0)
 	controls.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	controls.add_theme_font_size_override("font_size", 9)
 	controls.add_theme_color_override("font_color", Color(0.45, 0.56, 0.53))
