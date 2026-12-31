@@ -103,7 +103,7 @@ func _build_upper_deck(deck_material: Material, trim_material: Material, dark_ma
 	# A continuous upper service ring surrounds a large open atrium above the lower arena.
 	var deck_y := 2.75
 	var deck_thickness := 0.4
-	var north_south_size := Vector3(60.0, deck_thickness, 15.8)
+	var north_south_size := Vector3(ARENA_HALF_SIZE * 2.0, deck_thickness, 15.8)
 	var east_west_size := Vector3(15.8, deck_thickness, 28.4)
 	_box(Vector3(0, deck_y, -UPPER_WALK_CENTER), north_south_size, deck_material)
 	_box(Vector3(0, deck_y, UPPER_WALK_CENTER), north_south_size, deck_material)
@@ -183,18 +183,19 @@ func _build_arena() -> void:
 	var cyan := _mat(Color(0.08, 0.34, 0.32), Color(0.035, 0.48, 0.42), 0.5)
 
 	# One architectural footprint: a heavy floor, an upper service ring and four structural corners.
-	_box(Vector3(0, -0.5, 0), Vector3(60, 1, 60), concrete)
-	_box(Vector3(0, 6.35, 0), Vector3(60, 0.35, 60), dark_metal)
+	var arena_size := ARENA_HALF_SIZE * 2.0
+	_box(Vector3(0, -0.5, 0), Vector3(arena_size, 1, arena_size), concrete)
+	_box(Vector3(0, 6.35, 0), Vector3(arena_size, 0.35, arena_size), dark_metal)
 
 	# Solid collision walls close the arena perimeter and prevent falls into the void.
-	_box(Vector3(0, 3.1, -30.0), Vector3(60.0, 6.2, 0.65), raised_metal)
-	_box(Vector3(0, 3.1, 30.0), Vector3(60.0, 6.2, 0.65), raised_metal)
-	_box(Vector3(-30.0, 3.1, 0), Vector3(0.65, 6.2, 60.0), raised_metal)
-	_box(Vector3(30.0, 3.1, 0), Vector3(0.65, 6.2, 60.0), raised_metal)
-	_mesh_box(Vector3(0, 5.96, -29.62), Vector3(59.4, 0.12, 0.08), edge_metal)
-	_mesh_box(Vector3(0, 5.96, 29.62), Vector3(59.4, 0.12, 0.08), edge_metal)
-	_mesh_box(Vector3(-29.62, 5.96, 0), Vector3(0.08, 0.12, 59.4), edge_metal)
-	_mesh_box(Vector3(29.62, 5.96, 0), Vector3(0.08, 0.12, 59.4), edge_metal)
+	_box(Vector3(0, 3.1, -ARENA_HALF_SIZE), Vector3(arena_size, 6.2, 0.65), raised_metal)
+	_box(Vector3(0, 3.1, ARENA_HALF_SIZE), Vector3(arena_size, 6.2, 0.65), raised_metal)
+	_box(Vector3(-ARENA_HALF_SIZE, 3.1, 0), Vector3(0.65, 6.2, arena_size), raised_metal)
+	_box(Vector3(ARENA_HALF_SIZE, 3.1, 0), Vector3(0.65, 6.2, arena_size), raised_metal)
+	_mesh_box(Vector3(0, 5.96, -ARENA_HALF_SIZE + 0.38), Vector3(arena_size - 0.6, 0.12, 0.08), edge_metal)
+	_mesh_box(Vector3(0, 5.96, ARENA_HALF_SIZE - 0.38), Vector3(arena_size - 0.6, 0.12, 0.08), edge_metal)
+	_mesh_box(Vector3(-ARENA_HALF_SIZE + 0.38, 5.96, 0), Vector3(0.08, 0.12, arena_size - 0.6), edge_metal)
+	_mesh_box(Vector3(ARENA_HALF_SIZE - 0.38, 5.96, 0), Vector3(0.08, 0.12, arena_size - 0.6), edge_metal)
 
 	_build_upper_deck(raised_metal, edge_metal, dark_metal, amber, cyan)
 
