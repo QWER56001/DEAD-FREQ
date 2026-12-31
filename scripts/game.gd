@@ -576,12 +576,151 @@ func _build_hud() -> void:
 	hud.add_child(weapon_label)
 
 	var help := Label.new()
-	help.text = "WASD MOVE   SPACE JUMP   SHIFT DASH   LMB FIRE   1-3 / WHEEL SWAP   RMB / F DEFLECT   E ECHO   ESC MOUSE"
+	help.text = "WASD MOVE   SPACE JUMP   SHIFT DASH   LMB FIRE   1-4 / WHEEL SWAP   RMB / F DEFLECT   E ECHO   ESC PAUSE"
 	help.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	help.position = Vector2(270, -18)
 	help.add_theme_font_size_override("font_size", 12)
 	help.add_theme_color_override("font_color", Color(0.48, 0.56, 0.54))
 	hud.add_child(help)
+	_build_pause_menu()
+
+func _build_pause_menu() -> void:
+	pause_layer = CanvasLayer.new()
+	pause_layer.name = "PauseMenu"
+	pause_layer.layer = 30
+	pause_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(pause_layer)
+
+	var shade := ColorRect.new()
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.color = Color(0.008, 0.014, 0.016, 0.88)
+	shade.mouse_filter = Control.MOUSE_FILTER_STOP
+	pause_layer.add_child(shade)
+
+	pause_panel = PanelContainer.new()
+	pause_panel.set_anchors_preset(Control.PRESET_CENTER)
+	pause_panel.position = Vector2(-220, -235)
+	pause_panel.size = Vector2(440, 470)
+	pause_panel.custom_minimum_size = Vector2(440, 470)
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.025, 0.04, 0.043, 0.98)
+	panel_style.border_color = Color(0.16, 0.68, 0.62, 0.9)
+	panel_style.set_border_width_all(1)
+	panel_style.border_width_left = 4
+	panel_style.set_corner_radius_all(3)
+	panel_style.content_margin_left = 28.0
+	panel_style.content_margin_right = 28.0
+	panel_style.content_margin_top = 26.0
+	panel_style.content_margin_bottom = 24.0
+	pause_panel.add_theme_stylebox_override("panel", panel_style)
+	pause_layer.add_child(pause_panel)
+
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 13)
+	pause_panel.add_child(column)
+
+	var title := Label.new()
+	title.text = "SYSTEM PAUSED"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 26)
+	title.add_theme_color_override("font_color", Color(0.82, 0.94, 0.87))
+	column.add_child(title)
+
+	var subtitle := Label.new()
+	subtitle.text = "REACTOR BAY  /  SESSION SUSPENDED"
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.add_theme_font_size_override("font_size", 10)
+	subtitle.add_theme_color_override("font_color", Color(0.32, 0.72, 0.66))
+	column.add_child(subtitle)
+
+	var divider_line := ColorRect.new()
+	divider_line.custom_minimum_size = Vector2(0, 1)
+	divider_line.color = Color(0.16, 0.42, 0.39, 0.8)
+	column.add_child(divider_line)
+
+	var resume_button := Button.new()
+	resume_button.text = "RESUME  /  ESC"
+	resume_button.custom_minimum_size = Vector2(0, 44)
+	resume_button.pressed.connect(_resume_game)
+	column.add_child(resume_button)
+
+	var restart_button := Button.new()
+	restart_button.text = "RESTART RUN"
+	restart_button.custom_minimum_size = Vector2(0, 42)
+	restart_button.pressed.connect(_restart_run)
+	column.add_child(restart_button)
+
+	var volume_title := Label.new()
+	volume_title.text = "MASTER OUTPUT"
+	volume_title.add_theme_font_size_override("font_size", 11)
+	volume_title.add_theme_color_override("font_color", Color(0.7, 0.82, 0.77))
+	column.add_child(volume_title)
+
+	master_volume_slider = HSlider.new()
+	master_volume_slider.min_value = 0.0
+	master_volume_slider.max_value = 1.0
+	master_volume_slider.step = 0.01
+	master_volume_slider.custom_minimum_size = Vector2(0, 24)
+	var master_bus := AudioServer.get_bus_index("Master")
+	master_volume_slider.value = db_to_linear(AudioServer.get_bus_volume_db(master_bus)) if master_bus >= 0 else 0.8
+	master_volume_slider.value_changed.connect(_on_master_volume_changed)
+	column.add_child(master_volume_slider)
+
+	var volume_hint := Label.new()
+	volume_hint.text = "ALL SOUND EFFECTS AND AMBIENCE"
+	volume_hint.add_theme_font_size_override("font_size", 9)
+	volume_hint.add_theme_color_override("font_color", Color(0.4, 0.53, 0.5))
+	column.add_child(volume_hint)
+
+	var exit_button := Button.new()
+	exit_button.text = "EXIT GAME"
+	exit_button.custom_minimum_size = Vector2(0, 38)
+	exit_button.pressed.connect(_exit_game)
+	column.add_child(exit_button)
+
+	var controls := Label.new()
+	controls.text = "WASD MOVE   /   SPACE JUMP   /   1-4 WEAPONS"
+	controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	controls.add_theme_font_size_override("font_size", 9)
+	controls.add_theme_color_override("font_color", Color(0.45, 0.56, 0.53))
+	column.add_child(controls)
+
+	pause_layer.visible = false
+	_on_master_volume_changed(master_volume_slider.value)
+
+func _toggle_pause() -> void:
+	if is_paused:
+		_resume_game()
+		return
+	is_paused = true
+	pause_layer.visible = true
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _resume_game() -> void:
+	is_paused = false
+	get_tree().paused = false
+	pause_layer.visible = false
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _restart_run() -> void:
+	is_paused = false
+	get_tree().paused = false
+	get_tree().reload_current_scene()
+
+func _exit_game() -> void:
+	is_paused = false
+	get_tree().paused = false
+	get_tree().quit()
+
+func _on_master_volume_changed(value: float) -> void:
+	var manager := get_node_or_null("AudioManager")
+	if is_instance_valid(manager) and manager.has_method("set_master_volume"):
+		manager.call("set_master_volume", value)
+	else:
+		var master_bus := AudioServer.get_bus_index("Master")
+		if master_bus >= 0:
+			AudioServer.set_bus_volume_db(master_bus, linear_to_db(maxf(value, 0.001)))
 
 func _update_hud(delta: float) -> void:
 	if not is_instance_valid(player):
