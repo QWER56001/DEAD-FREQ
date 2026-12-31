@@ -423,6 +423,7 @@ func _physics_process(delta: float) -> void:
 		attack_warning = true
 		windup_timer = windup_duration
 		attack_cooldown = attack_interval
+		_play_sfx("enemy_windup")
 	else:
 		attack_warning = false
 		_chase_target(offset, delta)
