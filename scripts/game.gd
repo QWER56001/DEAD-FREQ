@@ -338,7 +338,12 @@ func _update_hud() -> void:
 	afterimage_bar.value = 8.5 - cooldown
 
 	var aiming := bool(player.get("aiming_at_enemy"))
-	crosshair.add_theme_color_override("font_color", Color(0.15, 0.95, 0.84) if aiming else Color(1.0, 0.42, 0.22))
+	var hit_confirm := float(player.get("hit_confirm_timer"))
+	crosshair.text = "x" if hit_confirm > 0.0 else "+"
+	if hit_confirm > 0.0:
+		crosshair.add_theme_color_override("font_color", Color(0.92, 1.0, 0.9))
+	else:
+		crosshair.add_theme_color_override("font_color", Color(0.15, 0.95, 0.84) if aiming else Color(1.0, 0.42, 0.22))
 
 func _add_retro_post() -> void:
 	var post_layer := CanvasLayer.new()
