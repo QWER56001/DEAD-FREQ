@@ -10,13 +10,11 @@ var attack_interval := 0.9
 var attack_timer := 0.45
 var stagger_timer := 0.0
 var player: CharacterBody3D
+
 var core_material: StandardMaterial3D
 var health_fill: MeshInstance3D
 var visual_root: Node3D
-var left_arm: Node3D
-var right_arm: Node3D
-var left_leg: Node3D
-var right_leg: Node3D
+var orbit_root: Node3D
 var anim_time := 0.0
 var is_defeated := false
 
@@ -42,7 +40,7 @@ func _ready() -> void:
 func _material(color: Color, glow: Color = Color.BLACK) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
-	material.roughness = 0.76
+	material.roughness = 0.68
 	if glow != Color.BLACK:
 		material.emission_enabled = true
 		material.emission = glow
@@ -57,84 +55,98 @@ func _part(parent: Node3D, mesh: Mesh, pos: Vector3, material: Material, rot: Ve
 	parent.add_child(instance)
 	return instance
 
-func _box_mesh(size: Vector3) -> BoxMesh:
+func _box(size: Vector3) -> BoxMesh:
 	var mesh := BoxMesh.new()
 	mesh.size = size
 	return mesh
 
 func _build_body() -> void:
 	visual_root = Node3D.new()
+	visual_root.position.y = 0.16
 	add_child(visual_root)
 
-	var armor := _material(Color(0.16, 0.19, 0.19))
-	var edge := _material(Color(0.32, 0.34, 0.30))
-	var dark := _material(Color(0.045, 0.055, 0.058))
-	var core := _material(Color(0.78, 0.19, 0.075), Color(0.95, 0.045, 0.012))
-	core_material = core
+	var shell := _material(Color(0.12, 0.16, 0.17))
+	var armor := _material(Color(0.29, 0.31, 0.28))
+	var dark := _material(Color(0.035, 0.045, 0.05))
+	var cable := _material(Color(0.2, 0.095, 0.07))
+	core_material = _material(Color(0.85, 0.2, 0.07), Color(1.0, 0.045, 0.008))
 
-	# Compact torso with a single unmistakable glowing weak point.
-	_part(visual_root, _box_mesh(Vector3(0.46, 0.58, 0.30)), Vector3(0, 0.08, 0), armor)
-	_part(visual_root, _box_mesh(Vector3(0.58, 0.14, 0.34)), Vector3(0, 0.29, 0), edge)
-	_part(visual_root, _box_mesh(Vector3(0.32, 0.22, 0.27)), Vector3(0, 0.52, -0.015), dark)
-	_part(visual_root, _box_mesh(Vector3(0.23, 0.055, 0.035)), Vector3(0, 0.54, -0.16), core)
-	var core_mesh := SphereMesh.new()
-	core_mesh.radius = 0.13
-	core_mesh.height = 0.26
-	_part(visual_root, core_mesh, Vector3(0, 0.05, -0.19), core)
+	# Central floating shell.
+	var shell_mesh := CylinderMesh.new()
+	shell_mesh.top_radius = 0.23
+	shell_mesh.bottom_radius = 0.4
+	shell_mesh.height = 0.82
+	shell_mesh.radial_segments = 6
+	_part(visual_root, shell_mesh, Vector3(0, 0.22, 0), shell)
 
-	# Shoulder pivots make the silhouette readable and allow a simple gait.
-	left_arm = Node3D.new()
-	left_arm.position = Vector3(-0.34, 0.23, 0)
-	visual_root.add_child(left_arm)
-	_part(left_arm, _box_mesh(Vector3(0.17, 0.43, 0.19)), Vector3(0, -0.22, 0), armor, Vector3(0, 0, -0.12))
-	_part(left_arm, _box_mesh(Vector3(0.19, 0.13, 0.22)), Vector3(0, -0.46, -0.015), edge)
-	_part(left_arm, _box_mesh(Vector3(0.055, 0.18, 0.055)), Vector3(-0.045, -0.59, -0.07), dark, Vector3(-0.2, 0, -0.12))
+	# The front lens is the visual weak point: one bright, easy-to-track target.
+	var lens_socket := _part(visual_root, _box(Vector3(0.34, 0.34, 0.12)), Vector3(0, 0.22, -0.27), dark)
+	lens_socket.rotation.z = PI / 4.0
+	var lens_mesh := SphereMesh.new()
+	lens_mesh.radius = 0.16
+	lens_mesh.height = 0.22
+	_part(visual_root, lens_mesh, Vector3(0, 0.22, -0.36), core_material)
 
-	right_arm = Node3D.new()
-	right_arm.position = Vector3(0.34, 0.23, 0)
-	visual_root.add_child(right_arm)
-	_part(right_arm, _box_mesh(Vector3(0.17, 0.43, 0.19)), Vector3(0, -0.22, 0), armor, Vector3(0, 0, 0.12))
-	_part(right_arm, _box_mesh(Vector3(0.19, 0.13, 0.22)), Vector3(0, -0.46, -0.015), edge)
-	_part(right_arm, _box_mesh(Vector3(0.055, 0.18, 0.055)), Vector3(0.045, -0.59, -0.07), dark, Vector3(-0.2, 0, 0.12))
+	var visor := _box(Vector3(0.34, 0.045, 0.035))
+	_part(visual_root, visor, Vector3(0, 0.47, -0.24), armor)
 
-	left_leg = Node3D.new()
-	left_leg.position = Vector3(-0.14, -0.23, 0)
-	visual_root.add_child(left_leg)
-	_part(left_leg, _box_mesh(Vector3(0.17, 0.55, 0.19)), Vector3(0, -0.26, 0), dark)
-	_part(left_leg, _box_mesh(Vector3(0.22, 0.11, 0.31)), Vector3(0, -0.56, -0.055), edge)
+	# Three armored vanes orbit the shell. Their motion makes the enemy readable in peripheral vision.
+	orbit_root = Node3D.new()
+	orbit_root.position = Vector3(0, 0.2, 0)
+	visual_root.add_child(orbit_root)
 
-	right_leg = Node3D.new()
-	right_leg.position = Vector3(0.14, -0.23, 0)
-	visual_root.add_child(right_leg)
-	_part(right_leg, _box_mesh(Vector3(0.17, 0.55, 0.19)), Vector3(0, -0.26, 0), dark)
-	_part(right_leg, _box_mesh(Vector3(0.22, 0.11, 0.31)), Vector3(0, -0.56, -0.055), edge)
-
-	# The rear exhaust spine breaks the otherwise human outline.
 	for i in range(3):
-		_part(visual_root, _box_mesh(Vector3(0.13, 0.12, 0.13)), Vector3(0, 0.22 - float(i) * 0.19, 0.22), dark)
+		var angle := TAU * float(i) / 3.0
+		var fin_pivot := Node3D.new()
+		fin_pivot.rotation.y = angle
+		orbit_root.add_child(fin_pivot)
+		_part(fin_pivot, _box(Vector3(0.16, 0.68, 0.12)), Vector3(0.47, 0.02, 0), armor, Vector3(0, 0, -0.24))
+		_part(fin_pivot, _box(Vector3(0.21, 0.12, 0.16)), Vector3(0.47, -0.3, 0), shell)
+		_part(fin_pivot, _box(Vector3(0.045, 0.31, 0.045)), Vector3(0.47, -0.02, -0.075), cable)
+
+	# Three hanging tendrils give it a biomechanical underside without making it humanoid.
+	for i in range(3):
+		var angle := TAU * float(i) / 3.0
+		var tendril := CylinderMesh.new()
+		tendril.top_radius = 0.025
+		tendril.bottom_radius = 0.075
+		tendril.height = 0.58
+		tendril.radial_segments = 5
+		var point := Vector3(cos(angle) * 0.2, -0.48, sin(angle) * 0.2)
+		var strand := _part(visual_root, tendril, point, cable)
+		strand.rotation.z = cos(angle) * 0.18
+		strand.rotation.x = sin(angle) * 0.18
+
+	# Small top antenna and a rear counterweight.
+	_part(visual_root, _box(Vector3(0.07, 0.27, 0.07)), Vector3(0, 0.75, 0), dark)
+	var antenna_tip := SphereMesh.new()
+	antenna_tip.radius = 0.07
+	antenna_tip.height = 0.14
+	_part(visual_root, antenna_tip, Vector3(0, 0.91, 0), core_material)
+	_part(visual_root, _box(Vector3(0.18, 0.23, 0.16)), Vector3(0, 0.08, 0.32), dark)
 
 func _build_health_bar() -> void:
 	var bar_root := Node3D.new()
-	bar_root.position = Vector3(0, 1.02, 0)
+	bar_root.position = Vector3(0, 1.43, 0)
 	add_child(bar_root)
 
-	var background_material := _material(Color(0.025, 0.03, 0.032))
+	var background_material := _material(Color(0.02, 0.025, 0.027))
 	background_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	background_material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 
-	var fill_material := _material(Color(0.9, 0.19, 0.09), Color(0.28, 0.025, 0.008))
+	var fill_material := _material(Color(0.92, 0.2, 0.08), Color(0.34, 0.025, 0.008))
 	fill_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	fill_material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 
 	var background_mesh := QuadMesh.new()
-	background_mesh.size = Vector2(0.82, 0.085)
+	background_mesh.size = Vector2(0.9, 0.09)
 	var background := MeshInstance3D.new()
 	background.mesh = background_mesh
 	background.material_override = background_material
 	bar_root.add_child(background)
 
 	var fill_mesh := QuadMesh.new()
-	fill_mesh.size = Vector2(0.76, 0.045)
+	fill_mesh.size = Vector2(0.84, 0.05)
 	health_fill = MeshInstance3D.new()
 	health_fill.mesh = fill_mesh
 	health_fill.material_override = fill_material
@@ -147,7 +159,7 @@ func _update_health_bar() -> void:
 		return
 	var ratio := clampf(health / maxf(max_health, 1.0), 0.0, 1.0)
 	health_fill.scale.x = ratio
-	health_fill.position.x = -0.38 * (1.0 - ratio)
+	health_fill.position.x = -0.42 * (1.0 - ratio)
 
 func _physics_process(delta: float) -> void:
 	if is_defeated:
@@ -158,11 +170,9 @@ func _physics_process(delta: float) -> void:
 
 	anim_time += delta
 	if is_instance_valid(visual_root):
-		visual_root.position.y = 0.025 * sin(anim_time * 8.0)
-		left_arm.rotation.x = sin(anim_time * 7.0) * 0.28
-		right_arm.rotation.x = -sin(anim_time * 7.0) * 0.28
-		left_leg.rotation.x = -sin(anim_time * 7.0) * 0.22
-		right_leg.rotation.x = sin(anim_time * 7.0) * 0.22
+		visual_root.position.y = 0.16 + sin(anim_time * 2.8) * 0.075
+	if is_instance_valid(orbit_root):
+		orbit_root.rotation.y += delta * 0.82
 
 	var target: Node3D = player
 	var echo := get_tree().get_first_node_in_group("echo_decoy") as Node3D
@@ -179,7 +189,7 @@ func _physics_process(delta: float) -> void:
 		stagger_timer = maxf(0.0, stagger_timer - delta)
 		velocity.x = move_toward(velocity.x, 0.0, 30.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, 30.0 * delta)
-	elif distance > 1.25:
+	elif distance > 1.3:
 		var direction := offset.normalized()
 		velocity.x = direction.x * move_speed
 		velocity.z = direction.z * move_speed
@@ -207,9 +217,9 @@ func take_damage(amount: float) -> void:
 	stagger_timer = 0.11
 	_update_health_bar()
 	if is_instance_valid(core_material):
-		core_material.emission = Color(1.0, 0.7, 0.35)
+		core_material.emission = Color(1.0, 0.72, 0.42)
 		var flash := create_tween()
-		flash.tween_property(core_material, "emission", Color(0.95, 0.045, 0.012), 0.17)
+		flash.tween_property(core_material, "emission", Color(1.0, 0.045, 0.008), 0.17)
 	if health <= 0.0:
 		is_defeated = true
 		defeated.emit()
