@@ -94,7 +94,7 @@ func _mat(color: Color, emission: Color = Color.BLACK, roughness: float = 0.82) 
 
 func _build_upper_deck(deck_material: Material, trim_material: Material, dark_material: Material, amber_material: Material, cyan_material: Material) -> void:
 	# A continuous upper service ring surrounds a large open atrium above the lower arena.
-	var deck_y := 3.3
+	var deck_y := 2.75
 	var deck_thickness := 0.4
 	var north_south_size := Vector3(44.0, deck_thickness, 7.8)
 	var east_west_size := Vector3(7.8, deck_thickness, 28.4)
@@ -116,8 +116,8 @@ func _build_upper_deck(deck_material: Material, trim_material: Material, dark_ma
 		_box(Vector3(side * 11.0, deck_top + 0.58, 14.25), Vector3(14.0, 1.16, 0.18), dark_material)
 	# Two broad, shallow ramps connect the lower floor to the north and south balconies.
 	var ramp_length := 8.7
-	var ramp_angle := asin(3.5 / ramp_length)
-	var ramp_center_y := 1.63
+	var ramp_angle := asin(2.95 / ramp_length)
+	var ramp_center_y := 1.34
 	for side in [-1.0, 1.0]:
 		var ramp_rotation := -ramp_angle * side
 		var ramp_z := 10.15 * side
@@ -428,13 +428,13 @@ func _random_spawn_point() -> Vector3:
 			var lane := randf_range(-13.0, 13.0)
 			match side:
 				0:
-					candidate = Vector3(lane, 4.4, -18.1)
+					candidate = Vector3(lane, 3.85, -18.1)
 				1:
-					candidate = Vector3(lane, 4.4, 18.1)
+					candidate = Vector3(lane, 3.85, 18.1)
 				2:
-					candidate = Vector3(-18.1, 4.4, lane * 0.78)
+					candidate = Vector3(-18.1, 3.85, lane * 0.78)
 				_:
-					candidate = Vector3(18.1, 4.4, lane * 0.78)
+					candidate = Vector3(18.1, 3.85, lane * 0.78)
 		else:
 			var angle := randf() * TAU
 			var radius := randf_range(10.8, 13.3)
