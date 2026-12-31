@@ -709,9 +709,9 @@ func _build_pause_menu() -> void:
 
 	pause_panel = PanelContainer.new()
 	pause_panel.set_anchors_preset(Control.PRESET_CENTER)
-	pause_panel.position = Vector2(-220, -235)
-	pause_panel.size = Vector2(440, 470)
-	pause_panel.custom_minimum_size = Vector2(440, 470)
+	pause_panel.position = Vector2(-220, -265)
+	pause_panel.size = Vector2(440, 530)
+	pause_panel.custom_minimum_size = Vector2(440, 530)
 	var panel_style := StyleBoxFlat.new()
 	panel_style.bg_color = Color(0.025, 0.04, 0.043, 0.98)
 	panel_style.border_color = Color(0.16, 0.68, 0.62, 0.9)
@@ -760,6 +760,12 @@ func _build_pause_menu() -> void:
 	restart_button.pressed.connect(_restart_run)
 	column.add_child(restart_button)
 
+	touch_controls_check = CheckButton.new()
+	touch_controls_check.text = "VIRTUAL JOYSTICK / TOUCH UI"
+	touch_controls_check.button_pressed = touch_controls_enabled
+	touch_controls_check.toggled.connect(_on_touch_controls_toggled)
+	column.add_child(touch_controls_check)
+
 	var volume_title := Label.new()
 	volume_title.text = "MASTER OUTPUT"
 	volume_title.add_theme_font_size_override("font_size", 11)
@@ -797,6 +803,37 @@ func _build_pause_menu() -> void:
 
 	pause_layer.visible = false
 	_on_master_volume_changed(master_volume_slider.value)
+	get_viewport().size_changed.connect(_layout_pause_menu)
+	_layout_pause_menu()
+
+func _layout_pause_menu() -> void:
+	if not is_instance_valid(pause_panel):
+		return
+	var viewport_size := get_viewport().get_visible_rect().size
+	var panel_width := minf(440.0, maxf(280.0, viewport_size.x - 24.0))
+	var panel_height := minf(530.0, maxf(300.0, viewport_size.y - 20.0))
+	pause_panel.position = Vector2(-panel_width * 0.5, -panel_height * 0.5)
+	pause_panel.size = Vector2(panel_width, panel_height)
+	pause_panel.custom_minimum_size = pause_panel.size
+
+func _load_touch_controls_setting() -> bool:
+	var settings := ConfigFile.new()
+	var result := settings.load("user://settings.cfg")
+	if result == OK and settings.has_section_key("controls", "touch_enabled"):
+		return bool(settings.get_value("controls", "touch_enabled"))
+	return DisplayServer.is_touchscreen_available()
+
+func _save_touch_controls_setting(value: bool) -> void:
+	var settings := ConfigFile.new()
+	settings.load("user://settings.cfg")
+	settings.set_value("controls", "touch_enabled", value)
+	settings.save("user://settings.cfg")
+
+func _on_touch_controls_toggled(value: bool) -> void:
+	touch_controls_enabled = value
+	_save_touch_controls_setting(value)
+	if is_instance_valid(player):
+		player.call("set_touch_controls_enabled", value)
 
 func _toggle_pause() -> void:
 	if is_paused:
