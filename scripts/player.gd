@@ -36,6 +36,7 @@ var aiming_at_enemy := false
 var aim_target_health := 0.0
 var aim_target_max_health := 0.0
 var aim_target_distance := 0.0
+var aim_target_warning := false
 var hit_confirm_timer := 0.0
 var damage_feedback_timer := 0.0
 
@@ -274,6 +275,8 @@ func _update_aim_target() -> void:
 	aiming_at_enemy = false
 	aim_target_health = 0.0
 	aim_target_max_health = 0.0
+	aim_target_distance = 0.0
+	aim_target_warning = false
 	if not is_instance_valid(camera):
 		return
 	var origin := camera.global_position
@@ -290,6 +293,7 @@ func _update_aim_target() -> void:
 	aim_target_health = float(target.get("health"))
 	aim_target_max_health = float(target.get("max_health"))
 	aim_target_distance = origin.distance_to(hit["position"])
+	aim_target_warning = bool(target.get("attack_warning"))
 
 func has_active_echo() -> bool:
 	return is_instance_valid(ghost)
