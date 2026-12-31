@@ -20,22 +20,25 @@ func _ready() -> void:
 
 func set_controls_enabled(value: bool) -> void:
 	controls_enabled = value
-	visible = value
+	visible = true
 	if not value:
 		_release_all_touches()
 	queue_redraw()
 
 func _gui_input(event: InputEvent) -> void:
-	if not controls_enabled:
-		return
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
 		if touch.pressed:
+			if not controls_enabled:
+				if _button_at(touch.position) == &"pause":
+					pause_pressed.emit()
+				accept_event()
+				return
 			_handle_touch_begin(touch.index, touch.position)
 		else:
 			_handle_touch_end(touch.index)
 		accept_event()
-	elif event is InputEventScreenDrag:
+	elif event is InputEventScreenDrag and controls_enabled:
 		var drag := event as InputEventScreenDrag
 		if drag.index == move_touch_index:
 			_update_move(drag.position)
@@ -104,12 +107,9 @@ func _button_definitions() -> Array[Dictionary]:
 	var button_radius := clampf(minf(size.x, size.y) * 0.075, 34.0, 58.0)
 	var small_radius := button_radius * 0.88
 	return [
-		{"action": &"fire", "label": "FIRE", "center": Vector2(size.x * 0.89, size.y * 0.79), "radius": button_radius * 1.08},
-		{"action": &"dash", "label": "DASH", "center": Vector2(size.x * 0.89, size.y * 0.60), "radius": small_radius},
-		{"action": &"deflect", "label": "PARRY", "center": Vector2(size.x * 0.755, size.y * 0.80), "radius": small_radius},
-		{"action": &"echo", "label": "ECHO", "center": Vector2(size.x * 0.755, size.y * 0.60), "radius": small_radius},
-		{"action": &"jump", "label": "JUMP", "center": Vector2(size.x * 0.615, size.y * 0.80), "radius": small_radius},
-		{"action": &"swap", "label": "SWAP", "center": Vector2(size.x * 0.615, size.y * 0.60), "radius": small_radius},
+		{"action": &"dash", "label": "DASH", "center": Vector2(size.x * 0.88, size.y * 0.62), "radius": small_radius},
+		{"action": &"echo", "label": "ECHO", "center": Vector2(size.x * 0.73, size.y * 0.80), "radius": small_radius},
+		{"action": &"jump", "label": "JUMP", "center": Vector2(size.x * 0.88, size.y * 0.80), "radius": small_radius},
 		{"action": &"pause", "label": "II", "center": Vector2(size.x * 0.50, size.y * 0.095), "radius": button_radius * 0.52}
 	]
 
@@ -130,7 +130,15 @@ func _joystick_radius() -> float:
 	return clampf(minf(size.x, size.y) * 0.105, 50.0, 82.0)
 
 func _draw() -> void:
-	if not controls_enabled or size.x <= 0.0 or size.y <= 0.0:
+	if size.x <= 0.0 or size.y <= 0.0:
+		return
+	if not controls_enabled:
+		var pause_def := _button_definitions()[3]
+		var pause_center: Vector2 = pause_def["center"]
+		var pause_radius: float = pause_def["radius"]
+		draw_circle(pause_center, pause_radius, Color(0.015, 0.028, 0.03, 0.34))
+		draw_arc(pause_center, pause_radius, 0.0, TAU, 32, Color(0.36, 0.65, 0.6, 0.72), 2.0, true)
+		_draw_text(pause_center + Vector2(-pause_radius, pause_radius * 0.32), "II", pause_radius * 2.0, 13, Color(0.9, 0.96, 0.9, 0.94))
 		return
 	var radius := _joystick_radius()
 	var center := _joystick_center()
