@@ -635,6 +635,7 @@ func _update_aim_target() -> void:
 	aim_target_max_health = float(target.get("max_health"))
 	aim_target_distance = origin.distance_to(hit["position"])
 	aim_target_warning = bool(target.get("attack_warning"))
+	aim_target_name = str(target.get("type_name"))
 
 func has_active_echo() -> bool:
 	return is_instance_valid(ghost)
