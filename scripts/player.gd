@@ -646,35 +646,84 @@ func _create_echo_decoy() -> Node3D:
 	echo.add_to_group("echo_decoy")
 
 	var hologram := StandardMaterial3D.new()
-	hologram.albedo_color = Color(0.1, 0.82, 0.8, 0.38)
+	hologram.albedo_color = Color(0.1, 0.82, 0.8, 0.34)
 	hologram.emission_enabled = true
 	hologram.emission = Color(0.025, 0.42, 0.4)
 	hologram.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	hologram.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 
-	var torso_mesh := BoxMesh.new()
-	torso_mesh.size = Vector3(0.42, 0.68, 0.24)
-	_add_echo_part(echo, torso_mesh, Vector3(0, 0.02, 0), hologram)
+	var bright := hologram.duplicate() as StandardMaterial3D
+	bright.albedo_color = Color(0.42, 1.0, 0.94, 0.78)
+	bright.emission = Color(0.12, 0.95, 0.86)
 
-	var head_mesh := BoxMesh.new()
-	head_mesh.size = Vector3(0.28, 0.24, 0.25)
-	_add_echo_part(echo, head_mesh, Vector3(0, 0.49, 0), hologram)
+	var torso_mesh := CapsuleMesh.new()
+	torso_mesh.radius = 0.22
+	torso_mesh.height = 0.76
+	torso_mesh.radial_segments = 6
+	torso_mesh.rings = 3
+	var torso := _add_echo_part(echo, torso_mesh, Vector3(0, 0.0, 0), hologram)
+	torso.scale = Vector3(1.0, 1.0, 0.72)
+
+	var chest_mesh := BoxMesh.new()
+	chest_mesh.size = Vector3(0.48, 0.3, 0.13)
+	_add_echo_part(echo, chest_mesh, Vector3(0, 0.16, -0.035), bright)
+
+	var head_mesh := SphereMesh.new()
+	head_mesh.radius = 0.16
+	head_mesh.height = 0.29
+	head_mesh.radial_segments = 6
+	head_mesh.rings = 4
+	_add_echo_part(echo, head_mesh, Vector3(0, 0.53, 0), bright)
+
+	var face_mesh := BoxMesh.new()
+	face_mesh.size = Vector3(0.19, 0.035, 0.035)
+	_add_echo_part(echo, face_mesh, Vector3(0, 0.54, -0.14), bright)
 
 	for side in [-1.0, 1.0]:
-		var arm_mesh := BoxMesh.new()
-		arm_mesh.size = Vector3(0.14, 0.58, 0.16)
-		_add_echo_part(echo, arm_mesh, Vector3(side * 0.3, -0.06, 0), hologram)
-		var leg_mesh := BoxMesh.new()
-		leg_mesh.size = Vector3(0.16, 0.56, 0.18)
-		_add_echo_part(echo, leg_mesh, Vector3(side * 0.13, -0.58, 0), hologram)
+		var shoulder_mesh := SphereMesh.new()
+		shoulder_mesh.radius = 0.13
+		shoulder_mesh.height = 0.2
+		shoulder_mesh.radial_segments = 5
+		shoulder_mesh.rings = 3
+		_add_echo_part(echo, shoulder_mesh, Vector3(side * 0.27, 0.2, 0), hologram)
+
+		var arm_mesh := CapsuleMesh.new()
+		arm_mesh.radius = 0.065
+		arm_mesh.height = 0.56
+		arm_mesh.radial_segments = 5
+		arm_mesh.rings = 3
+		var arm := _add_echo_part(echo, arm_mesh, Vector3(side * 0.31, -0.08, 0), hologram)
+		arm.rotation.z = -side * 0.12
+
+		var hip_mesh := SphereMesh.new()
+		hip_mesh.radius = 0.11
+		hip_mesh.height = 0.18
+		hip_mesh.radial_segments = 5
+		hip_mesh.rings = 3
+		_add_echo_part(echo, hip_mesh, Vector3(side * 0.12, -0.34, 0), bright)
+
+		var leg_mesh := CapsuleMesh.new()
+		leg_mesh.radius = 0.075
+		leg_mesh.height = 0.58
+		leg_mesh.radial_segments = 5
+		leg_mesh.rings = 3
+		var leg := _add_echo_part(echo, leg_mesh, Vector3(side * 0.13, -0.67, 0.015), hologram)
+		leg.rotation.z = side * 0.045
+
+	var spine_mesh := CylinderMesh.new()
+	spine_mesh.top_radius = 0.035
+	spine_mesh.bottom_radius = 0.055
+	spine_mesh.height = 0.72
+	spine_mesh.radial_segments = 5
+	_add_echo_part(echo, spine_mesh, Vector3(0, 0.02, 0.13), bright)
 
 	var marker_mesh := SphereMesh.new()
-	marker_mesh.radius = 0.11
-	marker_mesh.height = 0.22
-	var marker_material := hologram.duplicate() as StandardMaterial3D
-	marker_material.albedo_color = Color(0.5, 1.0, 0.95, 0.85)
+	marker_mesh.radius = 0.09
+	marker_mesh.height = 0.18
+	var marker_material := bright.duplicate() as StandardMaterial3D
+	marker_material.albedo_color = Color(0.5, 1.0, 0.95, 0.9)
 	marker_material.emission = Color(0.1, 0.95, 0.85)
-	_add_echo_part(echo, marker_mesh, Vector3(0, 0.08, -0.145), marker_material)
+	_add_echo_part(echo, marker_mesh, Vector3(0, 0.08, -0.16), marker_material)
 	return echo
 
 func _add_echo_part(parent: Node3D, mesh: Mesh, pos: Vector3, material: Material) -> void:
