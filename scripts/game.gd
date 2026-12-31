@@ -119,8 +119,8 @@ func _build_upper_deck(deck_material: Material, trim_material: Material, dark_ma
 	var ramp_angle := asin(2.95 / ramp_length)
 	var ramp_center_y := 1.34
 	for side in [-1.0, 1.0]:
-		var ramp_rotation := -ramp_angle * side
-		var ramp_z := 10.15 * side
+		var ramp_rotation = -ramp_angle * side
+		var ramp_z = 10.15 * side
 		_ramp_box(Vector3(0, ramp_center_y, ramp_z), Vector3(6.6, 0.28, ramp_length), Vector3(ramp_rotation, 0, 0), deck_material)
 		for edge in [-1.0, 1.0]:
 			_ramp_box(Vector3(edge * 3.28, ramp_center_y + 0.28, ramp_z), Vector3(0.18, 0.72, ramp_length), Vector3(ramp_rotation, 0, 0), dark_material)
