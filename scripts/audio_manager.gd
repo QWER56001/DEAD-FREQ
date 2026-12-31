@@ -80,6 +80,20 @@ func play_sfx(sound_name: String) -> void:
 	player.finished.connect(player.queue_free)
 	player.play()
 
+func play_sfx_at(sound_name: String, world_position: Vector3) -> void:
+	if not streams.has(sound_name):
+		return
+	var player := AudioStreamPlayer3D.new()
+	player.stream = streams[sound_name]
+	player.volume_db = -5.0
+	player.unit_size = 8.0
+	player.max_distance = 36.0
+	player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+	add_child(player)
+	player.global_position = world_position
+	player.finished.connect(player.queue_free)
+	player.play()
+
 func set_master_volume(value: float) -> void:
 	var master_bus := AudioServer.get_bus_index("Master")
 	if master_bus >= 0:
