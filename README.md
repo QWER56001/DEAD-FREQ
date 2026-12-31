@@ -1,15 +1,17 @@
 # DEAD FREQUENCY
 
-A compact retro-CGI arena FPS prototype made with Godot 4.
+A retro-CGI biomechanical arena FPS prototype built for Godot 4.8.
 
 ## Current prototype
 
-- First-person movement, jump and dash
-- Hitscan weapon
-- Resonance meter: hits and movement actions build it
-- Afterimage: replays a short recorded movement trail as a ghost
-- Simple chasing enemies
-- Procedurally assembled low-poly arena
+- First-person movement, jump and dash with a short cooldown
+- Hitscan weapon with recoil, muzzle flash and visible shot traces
+- Resonance combo: clean hits build charge, while missed shots break the chain
+- Resonance overdrive: reaching full charge temporarily increases weapon fire rate and damage
+- Afterimage: records the last 2.4 seconds of movement and shots, then replays both as a damaging echo
+- Round-based enemy incursions with a short intermission
+- Enemies gain health and pressure as incursions advance
+- Procedurally assembled low-poly industrial arena with biomechanical growths
 
 ## Controls
 
@@ -25,12 +27,12 @@ A compact retro-CGI arena FPS prototype made with Godot 4.
 
 ## Run
 
-Open the project in Godot 4.4+ and press F6/F5.
+Open the project with Godot 4.8 and press F6/F5.
 
 ## Export targets
 
-Use the same project for Web (HTML5/WebAssembly) and desktop Linux x86_64 / Windows x86_64 exports. The Web build can use separate quality settings, while gameplay code stays shared.
+The project is intended to share gameplay code between Web (HTML5/WebAssembly) and desktop Linux x86_64 / Windows x86_64 exports. Export presets and verified release builds are not included yet.
 
 ## Prototype status
 
-Early playable systems test, not a finished game. Art, sound, weapon variety, enemy variety, scoring and balancing are still placeholders.
+This is still an experimental prototype, not a finished game. It needs an in-engine verification pass, stronger enemy variety, environmental art, sound, score presentation and balance work.
