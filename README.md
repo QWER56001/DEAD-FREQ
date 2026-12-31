@@ -4,25 +4,30 @@ A retro-CGI biomechanical arena FPS prototype built for Godot 4.8.
 
 ## Current prototype
 
-- First-person movement, jump and dash
-- Three handcrafted procedural weapons: Resonance Carbine (fast precision fire), Breach Scattergun (eight-pellet close-range burst), and Pulse Lance (heavy piercing shot); each has a distinct low-poly model and firing profile
+- First-person movement, jump and dash with procedural movement sound cues
+- Four handcrafted first-person weapons:
+  - Resonance Carbine — fast precision fire
+  - Breach Scattergun — eight-pellet close-range burst
+  - Pulse Lance — heavy shot that pierces up to three hostiles
+  - Gravity Maul — wide close-range impact swing that staggers and knocks back enemies
+- Weapon switching on keys 1–4 or mouse wheel
 - Resonance combo: consecutive direct hits build charge; misses break the chain
 - Resonance Overdrive: full charge temporarily increases weapon fire rate and damage
-- Echo decoy: replays the last 2.4 seconds of movement and draws nearby Sentinels away from the player
-- Deflect: a short timed parry against a Sentinel's clearly telegraphed close-range strike; successful deflects briefly stagger it
-- Sentinels use a hovering low-poly biomechanical silhouette with a rotating eye ring, three orbiting armor fins and an animated frontal core
-- Sentinel attack telegraphs use an expanding ground ring; health bars appear briefly after taking damage
-- Attack wind-ups show a ground warning ring; enemy health bars appear briefly after taking damage
-- Round-based incursions with a short intermission
-- Enemies gain health and pressure as incursions advance
-- Styled target diagnostic panel with core integrity, target range and an incoming-attack warning
-- Framed retro instrument plates unify vitality, Resonance, Echo and Deflect readouts
-- Player vitality bar, Resonance meter, Echo recharge and Deflect state indicators
-- Player health, damage feedback, hit confirmation and ability recharge indicators
-- Low-resolution color quantization, restrained dithering, subtle scanlines and a softer vignette for clearer dark-area readability
-- Subtle first-person movement bob, weapon sway, recoil and a camera-space Deflect timing ring
-- Sentinel hover, orbit, wind-up, strike, hit reaction and defeat animations
-- Enclosed Reactor Bay with solid perimeter collision walls, suspended reactor gantry, rotating rings, floor inlays, recessed wall panels, layered warm/cool practical lighting and brighter neutral fill lights
+- Echo decoy replays the last 2.4 seconds of movement and draws nearby enemies away
+- Deflect: a short timed parry against clearly telegraphed close-range attacks
+- Three enemy archetypes with distinct silhouettes, materials and behavior:
+  - Sentinel — balanced hovering pursuer
+  - Skitter — fast, weaving six-limbed attacker
+  - Bulwark — slow armored heavy with a powerful telegraphed strike
+- Procedural biomechanical surface shader with mottling, pits and vein-like fibers
+- Enemy hit, attack and defeat effects with sound cues
+- Round-based incursions with a short intermission and escalating pressure
+- Target scan identifies hostile archetypes and shows core integrity, range and attack warning
+- Retro instrument HUD with vitality, Resonance, Echo and Deflect readouts
+- Brighter enclosed Reactor Bay, now 44 × 44 units, with solid perimeter walls, reactor gantry, floor inlays, recessed wall panels and mixed practical lighting
+- Retro post-processing: low-resolution color quantization, dithering, scanlines and restrained vignette
+- Procedural weapon, combat and reactor ambience audio; no external audio assets required
+- Pause menu with Resume, Restart, Exit and master-volume slider
 
 ## Controls
 
@@ -32,11 +37,11 @@ A retro-CGI biomechanical arena FPS prototype built for Godot 4.8.
 | Mouse | Look |
 | Space | Jump |
 | Shift | Dash |
-| Left mouse | Fire |
-| 1 / 2 / 3 or mouse wheel | Switch weapon |
+| Left mouse | Fire / melee swing |
+| 1 / 2 / 3 / 4 or mouse wheel | Switch weapon |
 | E | Deploy Echo decoy |
-| Right mouse / F | Timed Deflect (parry) |
-| Esc | Release / capture mouse |
+| Right mouse / F | Timed Deflect |
+| Esc | Pause / resume |
 
 ## Run
 
@@ -48,4 +53,4 @@ The project is intended to share gameplay code between Web (HTML5/WebAssembly) a
 
 ## Prototype status
 
-Experimental prototype. The current focus is on combat readability, distinct weapon roles, enemy identity, and a stronger visual language. The project still needs an in-engine verification pass, a second enemy archetype, sound, score presentation, and balance work.
+Experimental prototype. Combat now has four weapon roles and three enemy archetypes. The next important pass is in-engine verification, balance, sound tuning, performance profiling and additional arena content.
