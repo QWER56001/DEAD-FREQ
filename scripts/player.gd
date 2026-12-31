@@ -726,13 +726,14 @@ func _create_echo_decoy() -> Node3D:
 	_add_echo_part(echo, marker_mesh, Vector3(0, 0.08, -0.16), marker_material)
 	return echo
 
-func _add_echo_part(parent: Node3D, mesh: Mesh, pos: Vector3, material: Material) -> void:
+func _add_echo_part(parent: Node3D, mesh: Mesh, pos: Vector3, material: Material) -> MeshInstance3D:
 	var instance := MeshInstance3D.new()
 	instance.mesh = mesh
 	instance.position = pos
 	instance.material_override = material
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(instance)
+	return instance
 
 func _update_ghost(delta: float) -> void:
 	if not is_instance_valid(ghost):
