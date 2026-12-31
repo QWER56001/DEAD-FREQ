@@ -306,7 +306,7 @@ func _build_hud() -> void:
 	hud.add_child(crosshair)
 
 	var help := Label.new()
-	help.text = "WASD MOVE   SPACE JUMP   SHIFT DASH   LMB FIRE   E ECHO DECOY   ESC MOUSE"
+	help.text = "WASD MOVE   SPACE JUMP   SHIFT DASH   LMB FIRE   E DEPLOY ECHO BAIT   ESC MOUSE"
 	help.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	help.position = Vector2(270, -31)
 	help.add_theme_font_size_override("font_size", 12)
@@ -342,7 +342,7 @@ func _update_hud() -> void:
 	resonance_bar.value = resonance
 
 	if echo_active:
-		afterimage_label.text = "ECHO LIVE   /   DECOY ACTIVE"
+		afterimage_label.text = "ECHO LIVE   /   SENTINELS DIVERTED"
 	else:
 		afterimage_label.text = "ECHO   /   READY" if cooldown <= 0.0 else "ECHO   /   RECHARGING"
 	afterimage_bar.value = 8.5 - cooldown
