@@ -5,7 +5,7 @@ A retro-CGI biomechanical arena FPS prototype built for Godot 4.8.
 ## Current prototype
 
 - First-person movement, jump and dash
-- Resonance carbine with layered receiver, vented barrel, visible capacitor coil, recoil, muzzle flash and shot traces
+- Three handcrafted procedural weapons: Resonance Carbine (fast precision fire), Breach Scattergun (eight-pellet close-range burst), and Pulse Lance (heavy piercing shot); each has a distinct low-poly model and firing profile
 - Resonance combo: consecutive direct hits build charge; misses break the chain
 - Resonance Overdrive: full charge temporarily increases weapon fire rate and damage
 - Echo decoy: replays the last 2.4 seconds of movement and draws nearby Sentinels away from the player
@@ -19,10 +19,10 @@ A retro-CGI biomechanical arena FPS prototype built for Godot 4.8.
 - Framed retro instrument plates unify vitality, Resonance, Echo and Deflect readouts
 - Player vitality bar, Resonance meter, Echo recharge and Deflect state indicators
 - Player health, damage feedback, hit confirmation and ability recharge indicators
-- Low-resolution color quantization, dithering, scanlines and restrained vignette
+- Low-resolution color quantization, restrained dithering, subtle scanlines and a softer vignette for clearer dark-area readability
 - Subtle first-person movement bob, weapon sway, recoil and a camera-space Deflect timing ring
 - Sentinel hover, orbit, wind-up, strike, hit reaction and defeat animations
-- Suspended reactor gantry with rotating rings and a pulsing core, floor inlays, recessed wall panels and two-tone practical lighting
+- Suspended reactor gantry with rotating rings and a pulsing core, floor inlays, recessed wall panels, layered warm/cool practical lighting and brighter neutral fill lights
 
 ## Controls
 
@@ -33,6 +33,7 @@ A retro-CGI biomechanical arena FPS prototype built for Godot 4.8.
 | Space | Jump |
 | Shift | Dash |
 | Left mouse | Fire |
+| 1 / 2 / 3 or mouse wheel | Switch weapon |
 | E | Deploy Echo decoy |
 | Right mouse / F | Timed Deflect (parry) |
 | Esc | Release / capture mouse |
@@ -47,4 +48,4 @@ The project is intended to share gameplay code between Web (HTML5/WebAssembly) a
 
 ## Prototype status
 
-Experimental prototype. The current focus is on combat readability, enemy identity, and a distinct gameplay loop. The project still needs an in-engine verification pass, a second enemy archetype, sound, score presentation, and balance work.
+Experimental prototype. The current focus is on combat readability, distinct weapon roles, enemy identity, and a stronger visual language. The project still needs an in-engine verification pass, a second enemy archetype, sound, score presentation, and balance work.
