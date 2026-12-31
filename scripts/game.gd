@@ -110,8 +110,8 @@ func _build_upper_deck(deck_material: Material, trim_material: Material, dark_ma
 		_mesh_box(Vector3(side * 18.1, deck_top + 0.03, 0), Vector3(0.16, 0.06, 3.2), cyan_material)
 	# Inner atrium guardrails leave wide openings where the two ramps arrive.
 	for side in [-1.0, 1.0]:
-		_box(Vector3(side * 18.1, deck_top + 0.58, 0), Vector3(0.18, 1.16, 28.4), dark_material)
-		_mesh_box(Vector3(side * 18.1, deck_top + 1.18, 0), Vector3(0.25, 0.08, 28.4), trim_material)
+		_box(Vector3(side * 14.34, deck_top + 0.58, 0), Vector3(0.18, 1.16, 28.4), dark_material)
+		_mesh_box(Vector3(side * 14.34, deck_top + 1.18, 0), Vector3(0.25, 0.08, 28.4), trim_material)
 		_box(Vector3(side * 11.0, deck_top + 0.58, -14.25), Vector3(14.0, 1.16, 0.18), dark_material)
 		_box(Vector3(side * 11.0, deck_top + 0.58, 14.25), Vector3(14.0, 1.16, 0.18), dark_material)
 	# Two broad, shallow ramps connect the lower floor to the north and south balconies.
@@ -119,7 +119,7 @@ func _build_upper_deck(deck_material: Material, trim_material: Material, dark_ma
 	var ramp_angle := asin(3.5 / ramp_length)
 	var ramp_center_y := 1.63
 	for side in [-1.0, 1.0]:
-		var ramp_rotation := ramp_angle * side
+		var ramp_rotation := -ramp_angle * side
 		var ramp_z := 10.15 * side
 		_ramp_box(Vector3(0, ramp_center_y, ramp_z), Vector3(6.6, 0.28, ramp_length), Vector3(ramp_rotation, 0, 0), deck_material)
 		for edge in [-1.0, 1.0]:
@@ -414,7 +414,7 @@ func _random_spawn_point() -> Vector3:
 	for attempt in range(32):
 		if on_upper_level:
 			var side := randi_range(0, 3)
-			var lane := randf_range(-18.2, 18.2)
+			var lane := randf_range(-13.0, 13.0)
 			match side:
 				0:
 					candidate = Vector3(lane, 4.35, -18.1)
@@ -426,8 +426,10 @@ func _random_spawn_point() -> Vector3:
 					candidate = Vector3(18.1, 4.35, lane * 0.78)
 		else:
 			var angle := randf() * TAU
-			var radius := randf_range(7.5, 12.6)
+			var radius := randf_range(10.8, 13.3)
 			candidate = Vector3(cos(angle) * radius, 0.85, sin(angle) * radius)
+			if absf(absf(candidate.x) - 9.0) < 1.25 and absf(absf(candidate.z) - 9.0) < 1.25:
+				continue
 		if not is_instance_valid(player) or candidate.distance_to(player.global_position) > 8.0:
 			return candidate
 	return candidate
