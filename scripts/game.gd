@@ -300,6 +300,25 @@ func _on_enemy_defeated() -> void:
 func _on_enemy_exited(enemy: Node3D) -> void:
 	enemies.erase(enemy)
 
+func _add_hud_plate(plate_name: String, anchor: Control.LayoutPreset, plate_position: Vector2, plate_size: Vector2, accent: Color) -> Panel:
+	var plate := Panel.new()
+	plate.name = plate_name
+	plate.set_anchors_preset(anchor)
+	plate.position = plate_position
+	plate.size = plate_size
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.012, 0.021, 0.024, 0.88)
+	style.border_color = Color(accent.r, accent.g, accent.b, 0.62)
+	style.set_border_width_all(1)
+	style.border_width_left = 3
+	style.set_corner_radius_all(2)
+	style.shadow_color = Color(0.0, 0.0, 0.0, 0.4)
+	style.shadow_size = 4
+	plate.add_theme_stylebox_override("panel", style)
+	hud.add_child(plate)
+	return plate
+
 func _build_hud() -> void:
 	hud = CanvasLayer.new()
 	hud.layer = 1
@@ -311,6 +330,13 @@ func _build_hud() -> void:
 	damage_overlay.color = Color(0.55, 0.015, 0.008, 0.0)
 	damage_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	hud.add_child(damage_overlay)
+
+	# Repeated instrument plates visually unify the HUD without covering the world.
+	_add_hud_plate("SectorPlate", Control.PRESET_TOP_LEFT, Vector2(12, 10), Vector2(282, 64), Color(0.68, 0.26, 0.13))
+	_add_hud_plate("EchoPlate", Control.PRESET_TOP_RIGHT, Vector2(-282, 10), Vector2(270, 50), Color(0.08, 0.58, 0.54))
+	_add_hud_plate("VitalityPlate", Control.PRESET_BOTTOM_LEFT, Vector2(12, -110), Vector2(248, 90), Color(0.3, 0.68, 0.43))
+	_add_hud_plate("DeflectPlate", Control.PRESET_BOTTOM_LEFT, Vector2(12, -153), Vector2(248, 32), Color(0.08, 0.58, 0.54))
+	_add_hud_plate("ResonancePlate", Control.PRESET_CENTER_BOTTOM, Vector2(-198, -87), Vector2(396, 63), Color(0.68, 0.26, 0.13))
 
 	stats_label = Label.new()
 	stats_label.position = Vector2(24, 18)
@@ -340,8 +366,10 @@ func _build_hud() -> void:
 	health_bar.show_percentage = false
 	var health_background := StyleBoxFlat.new()
 	health_background.bg_color = Color(0.025, 0.035, 0.035, 0.95)
+	health_background.set_corner_radius_all(2)
 	health_fill_style = StyleBoxFlat.new()
 	health_fill_style.bg_color = Color(0.3, 0.82, 0.42)
+	health_fill_style.set_corner_radius_all(2)
 	health_bar.add_theme_stylebox_override("background", health_background)
 	health_bar.add_theme_stylebox_override("fill", health_fill_style)
 	hud.add_child(health_bar)
@@ -412,8 +440,10 @@ func _build_hud() -> void:
 	target_health_bar.show_percentage = false
 	var target_bar_background := StyleBoxFlat.new()
 	target_bar_background.bg_color = Color(0.035, 0.055, 0.058)
+	target_bar_background.set_corner_radius_all(2)
 	target_health_fill_style = StyleBoxFlat.new()
 	target_health_fill_style.bg_color = Color(0.86, 0.25, 0.11)
+	target_health_fill_style.set_corner_radius_all(2)
 	target_health_bar.add_theme_stylebox_override("background", target_bar_background)
 	target_health_bar.add_theme_stylebox_override("fill", target_health_fill_style)
 	target_column.add_child(target_health_bar)
@@ -449,8 +479,10 @@ func _build_hud() -> void:
 	afterimage_bar.show_percentage = false
 	var echo_background := StyleBoxFlat.new()
 	echo_background.bg_color = Color(0.025, 0.035, 0.035, 0.9)
+	echo_background.set_corner_radius_all(2)
 	var echo_fill := StyleBoxFlat.new()
 	echo_fill.bg_color = Color(0.08, 0.78, 0.75)
+	echo_fill.set_corner_radius_all(2)
 	afterimage_bar.add_theme_stylebox_override("background", echo_background)
 	afterimage_bar.add_theme_stylebox_override("fill", echo_fill)
 	hud.add_child(afterimage_bar)
@@ -473,8 +505,10 @@ func _build_hud() -> void:
 	resonance_bar.show_percentage = false
 	var resonance_background := StyleBoxFlat.new()
 	resonance_background.bg_color = Color(0.035, 0.045, 0.045, 0.9)
+	resonance_background.set_corner_radius_all(2)
 	resonance_fill_style = StyleBoxFlat.new()
 	resonance_fill_style.bg_color = Color(0.72, 0.22, 0.1)
+	resonance_fill_style.set_corner_radius_all(2)
 	resonance_bar.add_theme_stylebox_override("background", resonance_background)
 	resonance_bar.add_theme_stylebox_override("fill", resonance_fill_style)
 	hud.add_child(resonance_bar)
