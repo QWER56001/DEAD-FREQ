@@ -48,6 +48,8 @@ var recoil := 0.0
 var move_animation_time := 0.0
 var camera_base_position := Vector3(0, 0.55, 0)
 var coil_material: StandardMaterial3D
+var parry_ring: MeshInstance3D
+var parry_ring_material: StandardMaterial3D
 
 func _ready() -> void:
 	var collision := CollisionShape3D.new()
@@ -63,6 +65,7 @@ func _ready() -> void:
 	camera.fov = 88.0
 	add_child(camera)
 	_build_weapon()
+	_build_parry_visual()
 
 func _material(color: Color, glow: Color = Color.BLACK) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
@@ -113,6 +116,47 @@ func _build_weapon() -> void:
 	coil.size = Vector3(0.22, 0.055, 0.16)
 	_weapon_part(coil, Vector3(0, -0.01, 0.16), coil_material)
 
+func _build_parry_visual() -> void:
+	var ring_mesh := TorusMesh.new()
+	ring_mesh.inner_radius = 0.66
+	ring_mesh.outer_radius = 0.7
+	ring_mesh.rings = 28
+	ring_mesh.ring_segments = 6
+	parry_ring = MeshInstance3D.new()
+	parry_ring.name = "DeflectTimingRing"
+	parry_ring.mesh = ring_mesh
+	parry_ring.position = Vector3(0, 0, -1.6)
+	parry_ring.scale = Vector3.ONE * 0.24
+	parry_ring_material = StandardMaterial3D.new()
+	parry_ring_material.albedo_color = Color(1.0, 0.68, 0.22, 0.0)
+	parry_ring_material.emission_enabled = true
+	parry_ring_material.emission = Color(1.0, 0.34, 0.06)
+	parry_ring_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	parry_ring_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	parry_ring.material_override = parry_ring_material
+	parry_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	camera.add_child(parry_ring)
+
+func _update_parry_visual(delta: float) -> void:
+	if not is_instance_valid(parry_ring) or not is_instance_valid(parry_ring_material):
+		return
+	var target_alpha := 0.0
+	var target_scale := 0.24
+	var tint := Color(1.0, 0.68, 0.22)
+	if parry_window_timer > 0.0:
+		var remaining := clampf(parry_window_timer / 0.23, 0.0, 1.0)
+		target_alpha = 0.62 * remaining
+		target_scale = 0.82 + (1.0 - remaining) * 0.22
+	elif parry_success_timer > 0.0:
+		var success := clampf(parry_success_timer / 0.42, 0.0, 1.0)
+		target_alpha = 0.82 * success
+		target_scale = 1.02 + (1.0 - success) * 0.55
+		tint = Color(0.1, 1.0, 0.82)
+	parry_ring.scale = parry_ring.scale.lerp(Vector3.ONE * target_scale, delta * 16.0)
+	var current := parry_ring_material.albedo_color
+	parry_ring_material.albedo_color = Color(tint.r, tint.g, tint.b, move_toward(current.a, target_alpha, delta * 6.5))
+	parry_ring_material.emission = tint * (0.8 if target_alpha > 0.0 else 0.0)
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		rotate_y(-event.relative.x * MOUSE_SENS)
@@ -158,6 +202,7 @@ func _physics_process(delta: float) -> void:
 	parry_cooldown_timer = maxf(0.0, parry_cooldown_timer - delta)
 	parry_success_timer = maxf(0.0, parry_success_timer - delta)
 	hit_confirm_timer = maxf(0.0, hit_confirm_timer - delta)
+	_update_parry_visual(delta)
 	damage_feedback_timer = maxf(0.0, damage_feedback_timer - delta)
 	_update_resonance(delta)
 	_update_aim_target()
