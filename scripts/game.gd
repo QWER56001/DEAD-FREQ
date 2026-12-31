@@ -396,7 +396,7 @@ func _build_hud() -> void:
 	help.add_theme_color_override("font_color", Color(0.48, 0.56, 0.54))
 	hud.add_child(help)
 
-func _update_hud() -> void:
+func _update_hud(delta: float) -> void:
 	if not is_instance_valid(player):
 		return
 	var health := int(player.get("health"))
