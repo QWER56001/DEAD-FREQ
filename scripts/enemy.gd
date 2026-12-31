@@ -39,8 +39,9 @@ var route_target_level := -1
 var route_ramp_side := 1.0
 
 const FLOOR_SPLIT_Y := 2.7
-const RING_CENTER := 18.1
-const RING_LENGTH := 144.0
+const RING_CENTER := 22.1
+const RING_SIDE_LENGTH := 44.2
+const RING_LENGTH := 176.8
 
 func configure_for_wave(wave: int, enemy_variant: int = 0) -> void:
 	var pressure := maxi(0, wave - 1)
@@ -400,7 +401,7 @@ func _physics_process(delta: float) -> void:
 			velocity.z = 0.0
 		else:
 			attack_state = AttackState.CHASE
-			_chase_target(navigation_offset, delta)
+			_chase_target(navigation_offset, delta, target)
 	elif stagger_timer > 0.0:
 		stagger_timer = maxf(0.0, stagger_timer - delta)
 		attack_warning = false
@@ -426,7 +427,7 @@ func _physics_process(delta: float) -> void:
 		if recovery_timer <= 0.0:
 			attack_state = AttackState.CHASE
 			_set_core_normal()
-	elif distance <= attack_range and attack_cooldown <= 0.0:
+	elif distance <= attack_range and attack_cooldown <= 0.0 and _has_line_of_sight_to(target):
 		attack_state = AttackState.WINDUP
 		attack_warning = true
 		windup_timer = windup_duration
@@ -434,7 +435,7 @@ func _physics_process(delta: float) -> void:
 		_play_sfx("enemy_windup")
 	else:
 		attack_warning = false
-		_chase_target(navigation_offset, delta)
+		_chase_target(navigation_offset, delta, target)
 
 	if is_instance_valid(attack_ring):
 		attack_ring.visible = attack_warning
@@ -521,13 +522,13 @@ func _upper_ring_waypoint(target_position: Vector3) -> Vector3:
 
 	var clockwise := clockwise_distance <= RING_LENGTH * 0.5
 	var path_distance := clockwise_distance if clockwise else RING_LENGTH - clockwise_distance
-	var segment_index := floori(current_s / 36.0)
-	var boundary_s := float(segment_index + 1) * 36.0 if clockwise else float(segment_index) * 36.0
+	var segment_index := floori(current_s / RING_SIDE_LENGTH)
+	var boundary_s := float(segment_index + 1) * RING_SIDE_LENGTH if clockwise else float(segment_index) * RING_SIDE_LENGTH
 	var distance_to_boundary := fposmod(boundary_s - current_s, RING_LENGTH) if clockwise else fposmod(current_s - boundary_s, RING_LENGTH)
 	# If already at a corner, advance to the next one so the waypoint cannot cause jitter.
 	if distance_to_boundary < 1.4:
-		boundary_s = fposmod(boundary_s + (36.0 if clockwise else -36.0), RING_LENGTH)
-		distance_to_boundary += 36.0
+		boundary_s = fposmod(boundary_s + (RING_SIDE_LENGTH if clockwise else -RING_SIDE_LENGTH), RING_LENGTH)
+		distance_to_boundary += RING_SIDE_LENGTH
 	if distance_to_boundary < path_distance - 1.2:
 		return _upper_ring_point(boundary_s)
 	return target_position
@@ -538,31 +539,74 @@ func _upper_ring_coordinate(position: Vector3) -> float:
 	if absf(z) >= absf(x):
 		if z >= 0.0:
 			return x + RING_CENTER
-		return 72.0 + RING_CENTER - x
+		return RING_SIDE_LENGTH * 2.0 + RING_CENTER - x
 	if x >= 0.0:
-		return 36.0 + RING_CENTER - z
-	return 108.0 + z + RING_CENTER
+		return RING_SIDE_LENGTH + RING_CENTER - z
+	return RING_SIDE_LENGTH * 3.0 + z + RING_CENTER
 
 func _upper_ring_point(coordinate: float) -> Vector3:
 	var s := fposmod(coordinate, RING_LENGTH)
-	if s < 36.0:
+	if s < RING_SIDE_LENGTH:
 		return Vector3(-RING_CENTER + s, 3.85, RING_CENTER)
-	if s < 72.0:
-		return Vector3(RING_CENTER, 3.85, RING_CENTER - (s - 36.0))
-	if s < 108.0:
-		return Vector3(RING_CENTER - (s - 72.0), 3.85, -RING_CENTER)
-	return Vector3(-RING_CENTER, 3.85, -RING_CENTER + (s - 108.0))
+	if s < RING_SIDE_LENGTH * 2.0:
+		return Vector3(RING_CENTER, 3.85, RING_CENTER - (s - RING_SIDE_LENGTH))
+	if s < RING_SIDE_LENGTH * 3.0:
+		return Vector3(RING_CENTER - (s - RING_SIDE_LENGTH * 2.0), 3.85, -RING_CENTER)
+	return Vector3(-RING_CENTER, 3.85, -RING_CENTER + (s - RING_SIDE_LENGTH * 3.0))
 
-func _chase_target(offset: Vector3, delta: float) -> void:
+func _has_line_of_sight_to(target: Node3D) -> bool:
+	var ray_start := global_position + Vector3.UP * 0.72
+	var ray_end := target.global_position + Vector3.UP * 0.72
+	var exclusions: Array[RID] = [get_rid()]
+	if target is CollisionObject3D:
+		exclusions.append((target as CollisionObject3D).get_rid())
+	var query := PhysicsRayQueryParameters3D.create(ray_start, ray_end)
+	query.exclude = exclusions
+	query.collision_mask = collision_mask
+	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+func _avoid_obstacles(desired: Vector3, target: Node3D) -> Vector3:
+	var space_state := get_world_3d().direct_space_state
+	var ray_origin := global_position + Vector3.UP * 0.82
+	var exclusions: Array[RID] = [get_rid()]
+	if target is CollisionObject3D:
+		exclusions.append((target as CollisionObject3D).get_rid())
+	var probe_angles: Array[float] = [0.0, -0.42, 0.42, -0.82, 0.82, -1.18, 1.18, -1.52, 1.52]
+	var best_direction := desired
+	var best_score := -INF
+	var probe_length := 3.8
+	for angle in probe_angles:
+		var candidate := desired.rotated(Vector3.UP, angle).normalized()
+		var query := PhysicsRayQueryParameters3D.create(ray_origin, ray_origin + candidate * probe_length)
+		query.exclude = exclusions
+		query.collision_mask = collision_mask
+		var hit := space_state.intersect_ray(query)
+		var clearance := probe_length
+		if not hit.is_empty():
+			clearance = ray_origin.distance_to(hit["position"])
+		var alignment := candidate.dot(desired)
+		var clearance_score := clampf(clearance / probe_length, 0.0, 1.0)
+		var score := alignment * 1.8 + clearance_score * 1.8
+		if clearance < 0.95:
+			score -= 1.0
+		if score > best_score:
+			best_score = score
+			best_direction = candidate
+	return best_direction
+
+func _chase_target(offset: Vector3, delta: float, target: Node3D) -> void:
 	var direction := Vector3(offset.x, 0.0, offset.z)
 	if direction.length() <= 0.001:
+		velocity.x = move_toward(velocity.x, 0.0, 18.0 * delta)
+		velocity.z = move_toward(velocity.z, 0.0, 18.0 * delta)
 		return
 	direction = direction.normalized()
+	direction = _avoid_obstacles(direction, target)
 	if variant_id == 1:
 		var lateral := Vector3(-direction.z, 0.0, direction.x)
-		direction = (direction + lateral * sin(anim_time * 4.8) * 0.28).normalized()
-	velocity.x = move_toward(velocity.x, direction.x * move_speed, 18.0 * delta)
-	velocity.z = move_toward(velocity.z, direction.z * move_speed, 18.0 * delta)
+		direction = (direction + lateral * sin(anim_time * 4.8) * 0.18).normalized()
+	velocity.x = move_toward(velocity.x, direction.x * move_speed, 22.0 * delta)
+	velocity.z = move_toward(velocity.z, direction.z * move_speed, 22.0 * delta)
 	look_at(Vector3(global_position.x + direction.x, global_position.y, global_position.z + direction.z), Vector3.UP)
 
 func _perform_attack() -> void:
