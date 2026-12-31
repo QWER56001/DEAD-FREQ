@@ -8,6 +8,13 @@ var wave_label: Label
 var afterimage_label: Label
 var resonance_label: Label
 var resonance_bar: ProgressBar
+var resonance_fill_style: StyleBoxFlat
+var health_label: Label
+var health_bar: ProgressBar
+var health_fill_style: StyleBoxFlat
+var afterimage_bar: ProgressBar
+var crosshair: Label
+var damage_overlay: ColorRect
 
 var wave := 0
 var kills := 0
@@ -188,17 +195,50 @@ func _on_enemy_exited(enemy: Node3D) -> void:
 
 func _build_hud() -> void:
 	hud = CanvasLayer.new()
+	hud.layer = 1
 	add_child(hud)
+
+	damage_overlay = ColorRect.new()
+	damage_overlay.name = "DamageFeedback"
+	damage_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	damage_overlay.color = Color(0.55, 0.015, 0.008, 0.0)
+	damage_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hud.add_child(damage_overlay)
+
 	stats_label = Label.new()
 	stats_label.position = Vector2(24, 18)
 	stats_label.add_theme_font_size_override("font_size", 17)
 	stats_label.add_theme_color_override("font_color", Color(0.78, 0.88, 0.83))
 	hud.add_child(stats_label)
+
 	wave_label = Label.new()
 	wave_label.position = Vector2(24, 47)
 	wave_label.add_theme_font_size_override("font_size", 12)
 	wave_label.add_theme_color_override("font_color", Color(0.8, 0.32, 0.2))
 	hud.add_child(wave_label)
+
+	health_label = Label.new()
+	health_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	health_label.position = Vector2(24, -86)
+	health_label.add_theme_font_size_override("font_size", 16)
+	health_label.add_theme_color_override("font_color", Color(0.82, 0.88, 0.82))
+	hud.add_child(health_label)
+
+	health_bar = ProgressBar.new()
+	health_bar.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	health_bar.position = Vector2(24, -60)
+	health_bar.size = Vector2(220, 12)
+	health_bar.min_value = 0
+	health_bar.max_value = 100
+	health_bar.show_percentage = false
+	var health_background := StyleBoxFlat.new()
+	health_background.bg_color = Color(0.025, 0.035, 0.035, 0.95)
+	health_fill_style = StyleBoxFlat.new()
+	health_fill_style.bg_color = Color(0.3, 0.82, 0.42)
+	health_bar.add_theme_stylebox_override("background", health_background)
+	health_bar.add_theme_stylebox_override("fill", health_fill_style)
+	hud.add_child(health_bar)
+
 	afterimage_label = Label.new()
 	afterimage_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	afterimage_label.position = Vector2(-270, 22)
@@ -207,6 +247,22 @@ func _build_hud() -> void:
 	afterimage_label.add_theme_font_size_override("font_size", 14)
 	afterimage_label.add_theme_color_override("font_color", Color(0.36, 0.86, 0.82))
 	hud.add_child(afterimage_label)
+
+	afterimage_bar = ProgressBar.new()
+	afterimage_bar.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	afterimage_bar.position = Vector2(-270, 47)
+	afterimage_bar.size = Vector2(245, 7)
+	afterimage_bar.min_value = 0
+	afterimage_bar.max_value = 8.5
+	afterimage_bar.show_percentage = false
+	var echo_background := StyleBoxFlat.new()
+	echo_background.bg_color = Color(0.025, 0.035, 0.035, 0.9)
+	var echo_fill := StyleBoxFlat.new()
+	echo_fill.bg_color = Color(0.08, 0.78, 0.75)
+	afterimage_bar.add_theme_stylebox_override("background", echo_background)
+	afterimage_bar.add_theme_stylebox_override("fill", echo_fill)
+	hud.add_child(afterimage_bar)
+
 	resonance_label = Label.new()
 	resonance_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	resonance_label.position = Vector2(-180, -66)
@@ -215,6 +271,7 @@ func _build_hud() -> void:
 	resonance_label.add_theme_font_size_override("font_size", 12)
 	resonance_label.add_theme_color_override("font_color", Color(0.8, 0.54, 0.34))
 	hud.add_child(resonance_label)
+
 	resonance_bar = ProgressBar.new()
 	resonance_bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	resonance_bar.position = Vector2(-180, -43)
@@ -222,24 +279,26 @@ func _build_hud() -> void:
 	resonance_bar.min_value = 0
 	resonance_bar.max_value = 100
 	resonance_bar.show_percentage = false
-	var bar_background := StyleBoxFlat.new()
-	bar_background.bg_color = Color(0.035, 0.045, 0.045, 0.9)
-	var bar_fill := StyleBoxFlat.new()
-	bar_fill.bg_color = Color(0.72, 0.22, 0.1)
-	resonance_bar.add_theme_stylebox_override("background", bar_background)
-	resonance_bar.add_theme_stylebox_override("fill", bar_fill)
+	var resonance_background := StyleBoxFlat.new()
+	resonance_background.bg_color = Color(0.035, 0.045, 0.045, 0.9)
+	resonance_fill_style = StyleBoxFlat.new()
+	resonance_fill_style.bg_color = Color(0.72, 0.22, 0.1)
+	resonance_bar.add_theme_stylebox_override("background", resonance_background)
+	resonance_bar.add_theme_stylebox_override("fill", resonance_fill_style)
 	hud.add_child(resonance_bar)
-	var crosshair := Label.new()
+
+	crosshair = Label.new()
 	crosshair.text = "+"
 	crosshair.set_anchors_preset(Control.PRESET_CENTER)
 	crosshair.position = Vector2(-7, -17)
 	crosshair.add_theme_font_size_override("font_size", 25)
 	crosshair.add_theme_color_override("font_color", Color(1.0, 0.42, 0.22))
 	hud.add_child(crosshair)
+
 	var help := Label.new()
-	help.text = "WASD MOVE   SPACE JUMP   SHIFT DASH   LMB FIRE   E AFTERIMAGE   ESC MOUSE"
+	help.text = "WASD MOVE   SPACE JUMP   SHIFT DASH   LMB FIRE   E ECHO DECOY   ESC MOUSE"
 	help.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	help.position = Vector2(24, -31)
+	help.position = Vector2(270, -31)
 	help.add_theme_font_size_override("font_size", 12)
 	help.add_theme_color_override("font_color", Color(0.48, 0.56, 0.54))
 	hud.add_child(help)
@@ -252,20 +311,34 @@ func _update_hud() -> void:
 	var combo := int(player.get("combo_count"))
 	var cooldown := float(player.get("afterimage_cooldown"))
 	var overdrive := float(player.get("overdrive_timer"))
-	stats_label.text = "VITAL %03d     HOSTILES %02d     ELIMINATIONS %04d" % [health, enemies.size(), kills]
-	if wave_active:
-		wave_label.text = "SECTOR 01   /   INCURSION %02d" % wave
-	else:
-		wave_label.text = "SECTOR CLEAR   /   NEXT INCURSION IN %.1f" % maxf(0.0, intermission_timer)
+	var echo_active := bool(player.call("has_active_echo"))
+	var health_ratio := clampf(float(health) / 100.0, 0.0, 1.0)
+
+	stats_label.text = "HOSTILES %02d     ELIMINATIONS %04d" % [enemies.size(), kills]
+	wave_label.text = "SECTOR 01   /   INCURSION %02d" % wave if wave_active else "SECTOR CLEAR   /   NEXT INCURSION IN %.1f" % maxf(0.0, intermission_timer)
+
+	health_label.text = "VITAL   %03d / 100" % health
+	health_bar.value = health
+	health_fill_style.bg_color = Color(0.92, 0.15, 0.08).lerp(Color(0.3, 0.82, 0.42), health_ratio)
+	var feedback := float(player.get("damage_feedback_timer"))
+	damage_overlay.color = Color(0.55, 0.015, 0.008, feedback * 0.48)
+
 	if overdrive > 0.0:
 		resonance_label.text = "RESONANCE OVERDRIVE   /   %.1f SEC" % overdrive
+		resonance_fill_style.bg_color = Color(0.08, 0.9, 0.82)
 	else:
 		resonance_label.text = "RESONANCE   %03d   /   CHAIN x%d" % [int(resonance), combo]
+		resonance_fill_style.bg_color = Color(0.72, 0.22, 0.1)
 	resonance_bar.value = resonance
-	if cooldown <= 0.0:
-		afterimage_label.text = "AFTERIMAGE   /   READY"
+
+	if echo_active:
+		afterimage_label.text = "ECHO LIVE   /   HOSTILES DIVERTED"
 	else:
-		afterimage_label.text = "AFTERIMAGE   /   %.1f SEC" % cooldown
+		afterimage_label.text = "ECHO   /   READY" if cooldown <= 0.0 else "ECHO   /   RECHARGING"
+	afterimage_bar.value = 8.5 - cooldown
+
+	var aiming := bool(player.get("aiming_at_enemy"))
+	crosshair.add_theme_color_override("font_color", Color(0.15, 0.95, 0.84) if aiming else Color(1.0, 0.42, 0.22))
 
 func _add_retro_post() -> void:
 	var post_layer := CanvasLayer.new()
