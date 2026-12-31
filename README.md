@@ -31,7 +31,7 @@ A retro-CGI biomechanical arena FPS prototype built for Godot 4.8.
 - Retro post-processing: low-resolution color quantization, dithering, scanlines and restrained vignette
 - Softer procedural sound effects with reduced noise and a low-pass filter to tame sharp high frequencies; enemy cues remain spatialized in 3D
 - Quiet, beatless reactor background score layered under the machinery hum, with separate sound-effect and ambience/score volume controls
-- Pause menu with Resume, Restart, Exit, master, sound-effect and ambience/score volume sliders, plus persistent virtual-control toggle
+- Responsive pause menu with styled Resume, Restart and Exit buttons, compact master/SFX/ambience sliders, persistent touch-control toggle and viewport-aware sizing
 - Adaptive mobile touch layer: left virtual joystick, right-side drag camera look, jump, dash and Echo buttons, plus a pause shortcut
 - Touchscreen HUD layout keeps health and status readouts clear of the virtual controls, with compact bottom-center indicators and responsive resizing
 - Touch controls auto-enable on touch-capable devices and can be toggled from the pause menu; the pause shortcut remains available when the rest of the overlay is hidden
