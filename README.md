@@ -22,7 +22,7 @@ A retro-CGI biomechanical arena FPS prototype built for Godot 4.8.
 - Low-resolution color quantization, restrained dithering, subtle scanlines and a softer vignette for clearer dark-area readability
 - Subtle first-person movement bob, weapon sway, recoil and a camera-space Deflect timing ring
 - Sentinel hover, orbit, wind-up, strike, hit reaction and defeat animations
-- Suspended reactor gantry with rotating rings and a pulsing core, floor inlays, recessed wall panels, layered warm/cool practical lighting and brighter neutral fill lights
+- Enclosed Reactor Bay with solid perimeter collision walls, suspended reactor gantry, rotating rings, floor inlays, recessed wall panels, layered warm/cool practical lighting and brighter neutral fill lights
 
 ## Controls
 
