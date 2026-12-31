@@ -1,3 +1,4 @@
 res://scripts/enemy.gd
 res://scripts/game.gd
 res://scripts/player.gd
+res://scripts/audio_manager.gd
