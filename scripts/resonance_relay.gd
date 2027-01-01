@@ -145,7 +145,8 @@ func _active_start(duration: float, first_pulse_delay: float) -> void:
 
 
 func receive_network_charge(source: Node3D, amount: float, user: Node3D) -> bool:
-	if source == self or get_state_code() != 0:
+	var current_state := get_state_code()
+	if source == self or current_state == 1 or current_state == 2:
 		return false
 	network_source = source
 	activator = user
@@ -214,7 +215,8 @@ func _send_network_charge() -> void:
 		var relay := candidate as Node3D
 		if not is_instance_valid(relay) or relay == self or not relay.has_method("receive_network_charge"):
 			continue
-		if int(relay.call("get_state_code")) != 0:
+		var relay_state := int(relay.call("get_state_code"))
+		if relay_state != 0 and relay_state != 3:
 			continue
 		var distance := global_position.distance_to(relay.global_position)
 		if distance < best_distance:
