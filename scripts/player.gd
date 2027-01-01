@@ -142,7 +142,6 @@ func _material(color: Color, glow: Color = Color.BLACK) -> StandardMaterial3D:
 	material.albedo_color = color
 	material.metallic = 0.22
 	material.roughness = 0.44
-	material.specular = 0.48
 	if glow != Color.BLACK:
 		material.emission_enabled = true
 		material.emission = glow
