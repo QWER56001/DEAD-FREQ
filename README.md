@@ -9,7 +9,7 @@ A retro-CGI biomechanical arena FPS prototype built for Godot 4.8.
   - Resonance Carbine — fast precision fire
   - Breach Scattergun — eight-pellet close-range burst
   - Pulse Lance — heavy shot that pierces up to three hostiles
-  - Gravity Maul — wide close-range impact swing that staggers and knocks back enemies
+  - Gravity Maul — wide close-range impact swing that staggers and knocks back enemies; a timed post-dash strike deals critical damage and briefly phases through the struck target
 - Weapon switching on keys 1–4 or mouse wheel
 - Resonance combo: consecutive direct hits build charge; misses break the chain
 - Resonance Overdrive: full charge temporarily increases weapon fire rate and damage
@@ -28,7 +28,7 @@ A retro-CGI biomechanical arena FPS prototype built for Godot 4.8.
 - Target scan identifies hostile archetypes and shows core integrity, range and attack warning
 - Retro instrument HUD with vitality, Resonance, Echo and Deflect readouts
 - Enclosed two-storey Reactor Bay, 60 × 60 units, with an upper service-ring balcony, open central atrium, two broad connecting ramps, solid perimeter walls, reactor gantry, floor inlays and mixed practical lighting
-- Retro post-processing: low-resolution color quantization, dithering, scanlines and restrained vignette
+- Softened retro post-processing: lower contrast and saturation, subtle color quantization, fine dithering, faint scanlines and restrained vignette; the biomechanical material shader also uses gentler vein and pore contrast
 - Softer procedural sound effects with reduced noise and a low-pass filter to tame sharp high frequencies; enemy cues remain spatialized in 3D
 - Quiet, beatless reactor background score layered under the machinery hum, with separate sound-effect and ambience/score volume controls
 - Center-anchored responsive pause menu with a live CRT terminal shader, scan sweep, subtle grain and styled Resume/Restart/Exit controls; compact master/SFX/ambience sliders and persistent touch-control toggle
@@ -44,7 +44,7 @@ A retro-CGI biomechanical arena FPS prototype built for Godot 4.8.
 | Mouse | Look |
 | Space | Jump |
 | Shift | Dash |
-| Left mouse | Fire / melee swing |
+| Left mouse | Fire / melee swing; during a dash with Gravity Maul, time a strike to trigger a critical pass-through |
 | 1 / 2 / 3 / 4 or mouse wheel | Switch weapon |
 | E | Deploy Echo decoy |
 | Right mouse / F | Timed Deflect |
