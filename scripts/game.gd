@@ -464,15 +464,15 @@ func _build_lower_service_cover(raised_material: Material, trim_material: Materi
 		{"position": Vector3(6.5, 0.88, -18.0), "yaw": PI * 0.5 - 0.18, "accent": amber_material}
 	]
 	for barricade in barricades:
-		var position: Vector3 = barricade["position"]
+		var barricade_position: Vector3 = barricade["position"]
 		var yaw: float = barricade["yaw"]
 		var accent: Material = barricade["accent"]
-		_ramp_box(position, Vector3(3.8, 1.76, 0.82), Vector3(0.0, yaw, 0.0), raised_material)
-		var cap := _mesh_box(position + Vector3.UP * 0.91, Vector3(3.25, 0.07, 0.12), accent)
+		_ramp_box(barricade_position, Vector3(3.8, 1.76, 0.82), Vector3(0.0, yaw, 0.0), raised_material)
+		var cap := _mesh_box(barricade_position + Vector3.UP * 0.91, Vector3(3.25, 0.07, 0.12), accent)
 		cap.rotation.y = yaw
-		var base := _mesh_box(position - Vector3.UP * 0.84, Vector3(3.7, 0.1, 0.9), dark_material)
+		var base := _mesh_box(barricade_position - Vector3.UP * 0.84, Vector3(3.7, 0.1, 0.9), dark_material)
 		base.rotation.y = yaw
-		var indicator := _mesh_box(position + Vector3(0.0, 0.2, 0.43), Vector3(0.38, 0.28, 0.06), trim_material)
+		var indicator := _mesh_box(barricade_position + Vector3(0.0, 0.2, 0.43), Vector3(0.38, 0.28, 0.06), trim_material)
 		indicator.rotation.y = yaw
 
 
@@ -1299,7 +1299,8 @@ func _update_hud(delta: float) -> void:
 	relay_label.text = "RELAYS  /  %d READY  ·  %d ACTIVE" % [relay_ready, relay_active]
 	if relay_linking > 0:
 		relay_label.text += "  ·  LINK %d" % relay_linking
-	if relay_active > 0:
+		relay_label.add_theme_color_override("font_color", Color(0.2, 0.92, 1.0))
+	elif relay_active > 0:
 		relay_label.add_theme_color_override("font_color", Color(0.18, 1.0, 0.82))
 	elif relay_recharging > 0 and relay_ready == 0:
 		relay_label.add_theme_color_override("font_color", Color(0.82, 0.48, 0.2))
