@@ -28,6 +28,7 @@ var core_ring: MeshInstance3D
 var anim_time := 0.0
 var health_bar_timer := 0.0
 var hit_reaction_timer := 0.0
+var visual_base_scale := Vector3.ONE
 var is_defeated := false
 var variant_id := 0
 var type_name := "SENTINEL"
@@ -168,6 +169,7 @@ func _build_body() -> void:
 		visual_root.scale = Vector3(0.82, 1.08, 0.82)
 	elif variant_id == 2:
 		visual_root.scale = Vector3(1.32, 1.2, 1.32)
+	visual_base_scale = visual_root.scale
 
 	var shell_mesh := CylinderMesh.new()
 	shell_mesh.top_radius = 0.23
@@ -340,7 +342,7 @@ func _add_segmented_limbs(count: int, upper_length: float, lower_length: float, 
 		joint_mesh.radial_segments = 6
 		joint_mesh.rings = 4
 		_part(knee, joint_mesh, Vector3.ZERO, dark)
-		_part(knee, _weapon_dummy_box_mesh(Vector3(limb_width * 1.55, limb_width * 0.62, limb_width * 1.15)), Vector3(0, -limb_width * 0.1, -limb_width * 0.16), armor)
+		_part(knee, _box(Vector3(limb_width * 1.55, limb_width * 0.62, limb_width * 1.15)), Vector3(0, -limb_width * 0.1, -limb_width * 0.16), armor)
 
 		var lower_mesh := CylinderMesh.new()
 		lower_mesh.top_radius = limb_width * 0.18
@@ -352,11 +354,6 @@ func _add_segmented_limbs(count: int, upper_length: float, lower_length: float, 
 		_part(knee, _box(Vector3(limb_width * 1.5, limb_width * 0.38, limb_width * 1.9)), Vector3(0, -lower_length, -limb_width * 0.12), armor)
 		for toe in [-1.0, 1.0]:
 			_part(knee, _box(Vector3(limb_width * 0.38, limb_width * 0.22, limb_width * 0.72)), Vector3(toe * limb_width * 0.42, -lower_length, -limb_width * 0.68), dark, Vector3(0, 0, toe * -0.18))
-
-func _weapon_dummy_box_mesh(size: Vector3) -> BoxMesh:
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	return mesh
 
 func _animate_limb_rig(delta: float, movement: float, winding_up: bool) -> void:
 	var gait_speed := 10.5 if variant_id == 1 else (3.4 if variant_id == 2 else 6.4)
@@ -442,6 +439,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	anim_time += delta
+	var movement_intensity := clampf(Vector2(velocity.x, velocity.z).length() / maxf(move_speed, 0.1), 0.0, 1.0)
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 	hit_reaction_timer = maxf(0.0, hit_reaction_timer - delta)
 	hit_sound_timer = maxf(0.0, hit_sound_timer - delta)
@@ -452,10 +450,12 @@ func _physics_process(delta: float) -> void:
 	if is_instance_valid(visual_root):
 		var winding_up := attack_state == AttackState.WINDUP
 		var hover := sin(anim_time * (5.0 if winding_up else 2.8)) * (0.035 if winding_up else 0.075)
-		visual_root.position.y = 0.16 + hover
+		var gait_frequency := 10.5 if variant_id == 1 else (3.4 if variant_id == 2 else 6.4)
+		var stride_bob := absf(sin(anim_time * gait_frequency)) * 0.035 * movement_intensity
+		visual_root.position.y = 0.16 + hover + stride_bob
 		var windup_pulse := 0.035 * sin(anim_time * 23.0) if winding_up else 0.0
 		var hit_pulse := 0.085 * clampf(hit_reaction_timer / 0.16, 0.0, 1.0)
-		visual_root.scale = Vector3.ONE * (1.0 + windup_pulse + hit_pulse)
+		visual_root.scale = visual_base_scale * (1.0 + windup_pulse + hit_pulse)
 		var attack_lean := -0.12 if winding_up else (0.18 if attack_state == AttackState.RECOVERY and recovery_timer > 0.25 else 0.0)
 		visual_root.rotation.x = lerpf(visual_root.rotation.x, attack_lean, delta * 9.0)
 		visual_root.rotation.z = lerpf(visual_root.rotation.z, sin(anim_time * 38.0) * 0.045 * clampf(hit_reaction_timer / 0.16, 0.0, 1.0), delta * 13.0)
@@ -464,7 +464,6 @@ func _physics_process(delta: float) -> void:
 	if is_instance_valid(orbit_root):
 		var spin_rate := 3.8 if attack_state == AttackState.WINDUP else 0.82
 		orbit_root.rotation.y += delta * spin_rate
-	var movement_intensity := clampf(Vector2(velocity.x, velocity.z).length() / maxf(move_speed, 0.1), 0.0, 1.0)
 	_animate_limb_rig(delta, movement_intensity, winding_up)
 
 	var target: Node3D = player
