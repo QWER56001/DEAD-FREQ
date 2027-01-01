@@ -440,6 +440,7 @@ func _physics_process(delta: float) -> void:
 
 	anim_time += delta
 	var movement_intensity := clampf(Vector2(velocity.x, velocity.z).length() / maxf(move_speed, 0.1), 0.0, 1.0)
+	var winding_up := attack_state == AttackState.WINDUP
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 	hit_reaction_timer = maxf(0.0, hit_reaction_timer - delta)
 	hit_sound_timer = maxf(0.0, hit_sound_timer - delta)
@@ -448,7 +449,6 @@ func _physics_process(delta: float) -> void:
 		health_bar_root.visible = false
 
 	if is_instance_valid(visual_root):
-		var winding_up := attack_state == AttackState.WINDUP
 		var hover := sin(anim_time * (5.0 if winding_up else 2.8)) * (0.035 if winding_up else 0.075)
 		var gait_frequency := 10.5 if variant_id == 1 else (3.4 if variant_id == 2 else 6.4)
 		var stride_bob := absf(sin(anim_time * gait_frequency)) * 0.035 * movement_intensity
