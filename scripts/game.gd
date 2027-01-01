@@ -403,9 +403,9 @@ func _update_reactor_surge(delta: float) -> void:
 			reactor_fill_light.light_energy = 1.25 + absf(sin(reactor_clock * 15.0)) * 1.7
 		if surge_warning_timer <= 0.0:
 			surge_state = 2
-			surge_radius = 1.5
+			surge_radius = 0.45
 			surge_ring.visible = true
-			surge_ring.scale = Vector3(1.5, 1.5, 1.0)
+			surge_ring.scale = Vector3(0.45, 0.45, 1.0)
 	elif surge_state == 2:
 		if is_instance_valid(reactor_fill_light):
 			reactor_fill_light.light_color = Color(1.0, 0.24, 0.07)
