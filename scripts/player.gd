@@ -49,6 +49,8 @@ var weapon_home := Vector3(0.32, -0.28, -0.55)
 var recoil := 0.0
 var move_animation_time := 0.0
 var landing_dip := 0.0
+var look_sway := Vector2.ZERO
+var look_sway_target := Vector2.ZERO
 var camera_base_position := Vector3(0, 0.55, 0)
 var coil_material: StandardMaterial3D
 var parry_ring: MeshInstance3D
@@ -113,6 +115,7 @@ func _on_touch_movement_changed(value: Vector2) -> void:
 func _on_touch_look_dragged(relative: Vector2) -> void:
 	rotate_y(-relative.x * 0.0042)
 	pitch = clampf(pitch - relative.y * 0.0042, -1.35, 1.35)
+	look_sway_target = Vector2(clampf(-relative.x * 0.0009, -0.055, 0.055), clampf(-relative.y * 0.00065, -0.04, 0.04))
 	camera.rotation.x = pitch
 
 func _on_touch_action_changed(action: StringName, pressed: bool) -> void:
@@ -378,6 +381,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		rotate_y(-event.relative.x * MOUSE_SENS)
 		pitch = clampf(pitch - event.relative.y * MOUSE_SENS, -1.35, 1.35)
+		look_sway_target = Vector2(clampf(-event.relative.x * 0.0008, -0.055, 0.055), clampf(-event.relative.y * 0.00055, -0.04, 0.04))
 		camera.rotation.x = pitch
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.physical_keycode:
@@ -455,6 +459,8 @@ func _physics_process(delta: float) -> void:
 	var move_factor := clampf(horizontal_speed / SPEED, 0.0, 1.0) if is_on_floor() else 0.0
 	var stride := sin(move_animation_time)
 	var idle_breath := sin(record_elapsed * 1.35)
+	look_sway = look_sway.lerp(look_sway_target, delta * 14.0)
+	look_sway_target = look_sway_target.lerp(Vector2.ZERO, delta * 8.0)
 
 	landing_dip = move_toward(landing_dip, 0.0, delta * 0.72)
 	var camera_bob_x := sin(move_animation_time * 0.5) * 0.03 * move_factor
@@ -465,15 +471,16 @@ func _physics_process(delta: float) -> void:
 
 	var camera_roll_target := -input_dir.x * 0.038 + sin(move_animation_time * 0.5) * 0.014 * move_factor
 	var camera_pitch_bob := -absf(stride) * 0.014 * move_factor + idle_breath * 0.0025 + landing_dip * 0.38
-	camera.rotation.x = pitch + camera_pitch_bob
+	camera.rotation.x = pitch + camera_pitch_bob + look_sway.y
+	camera.rotation.y = lerpf(camera.rotation.y, look_sway.x * 0.22, delta * 10.0)
 	camera.rotation.z = lerpf(camera.rotation.z, camera_roll_target, delta * 10.0)
 
 	recoil = move_toward(recoil, 0.0, delta * 4.5)
 	if is_instance_valid(weapon):
 		var weapon_weight := 1.18 if weapon_index == 3 else 1.0
 		var sway := Vector3(
-			(sin(move_animation_time * 0.5) * 0.024 - input_dir.x * 0.02) * move_factor,
-			(-absf(stride) * 0.035 + idle_breath * 0.004) * weapon_weight,
+			(sin(move_animation_time * 0.5) * 0.024 - input_dir.x * 0.02 + look_sway.x * 0.72) * move_factor + look_sway.x * 0.25,
+			(-absf(stride) * 0.035 + idle_breath * 0.004 + look_sway.y * 0.35) * weapon_weight,
 			0.0
 		)
 		var dash_kick := Vector3(0.0, -dash_dip * 0.7, 0.075 * clampf(dash_timer / 0.2, 0.0, 1.0))
@@ -490,7 +497,7 @@ func _physics_process(delta: float) -> void:
 			parry_tilt = -0.18
 		var weapon_roll := parry_tilt - input_dir.x * 0.075 + sin(move_animation_time * 0.5) * 0.026 * move_factor
 		weapon.rotation.z = lerpf(weapon.rotation.z, weapon_roll, delta * 12.0)
-		weapon.rotation.y = lerpf(weapon.rotation.y, -input_dir.x * 0.055 + idle_breath * 0.008, delta * 10.0)
+		weapon.rotation.y = lerpf(weapon.rotation.y, -input_dir.x * 0.055 - look_sway.x * 0.72 + idle_breath * 0.008, delta * 10.0)
 		weapon.rotation.x = lerpf(weapon.rotation.x, recoil * 0.16 + dash_dip * 0.55, delta * 16.0)
 		var target_fov := 95.0 if dash_timer > 0.0 else (91.0 if overdrive_timer > 0.0 else (89.5 if move_factor > 0.85 else 88.0))
 		if parry_success_timer > 0.0:
