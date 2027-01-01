@@ -4,7 +4,7 @@ A retro-CGI biomechanical arena FPS prototype built for Godot 4.8.
 
 ## Current prototype
 
-- First-person movement, jump and dash with procedural movement sound cues
+- First-person movement, jump and dash with procedural movement sound cues, stepped camera bob, lateral lean, landing response and matching weapon sway
 - Four handcrafted first-person weapons:
   - Resonance Carbine — fast precision fire
   - Breach Scattergun — eight-pellet close-range burst
@@ -15,7 +15,7 @@ A retro-CGI biomechanical arena FPS prototype built for Godot 4.8.
 - Resonance Overdrive: full charge temporarily increases weapon fire rate and damage
 - Echo decoy replays the last 2.4 seconds of movement and draws nearby enemies away
 - Deflect: a short timed parry against clearly telegraphed close-range attacks
-- Three enemy archetypes with distinct silhouettes, materials and behavior:
+- Three enemy archetypes with distinct silhouettes, materials, segmented two-joint limbs and individual procedural gait animations:
   - Sentinel — balanced hovering pursuer
   - Skitter — fast, weaving six-limbed attacker
   - Bulwark — slow armored heavy with a powerful telegraphed strike
@@ -31,7 +31,7 @@ A retro-CGI biomechanical arena FPS prototype built for Godot 4.8.
 - Retro post-processing: low-resolution color quantization, dithering, scanlines and restrained vignette
 - Softer procedural sound effects with reduced noise and a low-pass filter to tame sharp high frequencies; enemy cues remain spatialized in 3D
 - Quiet, beatless reactor background score layered under the machinery hum, with separate sound-effect and ambience/score volume controls
-- Responsive pause menu with styled Resume, Restart and Exit buttons, compact master/SFX/ambience sliders, persistent touch-control toggle and viewport-aware sizing
+- Center-anchored responsive pause menu with a live CRT terminal shader, scan sweep, subtle grain and styled Resume/Restart/Exit controls; compact master/SFX/ambience sliders and persistent touch-control toggle
 - Adaptive mobile touch layer: left virtual joystick, right-side drag camera look, jump, dash and Echo buttons, plus a pause shortcut
 - Touchscreen HUD layout keeps health and status readouts clear of the virtual controls, with compact bottom-center indicators and responsive resizing
 - Touch controls auto-enable on touch-capable devices and can be toggled from the pause menu; the pause shortcut remains available when the rest of the overlay is hidden
