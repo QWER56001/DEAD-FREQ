@@ -39,13 +39,13 @@ void fragment() {
 	float broad = value_noise(p * 1.8);
 	float pores = value_noise(p * 15.0);
 	float fibers = abs(sin((p.x * 0.8 + p.y * 1.3 + p.z * 0.55) * 13.0 + broad * 5.0));
-	float vein_mask = 1.0 - smoothstep(0.045, 0.19, fibers);
-	float pits = smoothstep(0.69, 0.88, pores);
-	float mottling = 0.72 + broad * 0.34 + pores * 0.08;
-	vec3 surface = mix(base_color.rgb, vein_color.rgb, vein_mask * 0.62);
-	surface *= mottling * (1.0 - pits * 0.22);
-	ALBEDO = surface;
-	METALLIC = metalness;
-	ROUGHNESS = clamp(roughness + pits * 0.12, 0.0, 1.0);
-	SPECULAR = 0.32;
+	float vein_mask = 1.0 - smoothstep(0.055, 0.22, fibers);
+	float pits = smoothstep(0.72, 0.91, pores);
+	float mottling = 0.86 + broad * 0.16 + pores * 0.045;
+	vec3 surface = mix(base_color.rgb, vein_color.rgb, vein_mask * 0.40);
+	surface *= mottling * (1.0 - pits * 0.09);
+	ALBEDO = mix(surface, base_color.rgb, 0.10);
+	METALLIC = metalness * 0.7;
+	ROUGHNESS = clamp(roughness + pits * 0.06, 0.0, 1.0);
+	SPECULAR = 0.24;
 }
