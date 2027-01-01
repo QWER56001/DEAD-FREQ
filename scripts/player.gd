@@ -743,6 +743,11 @@ func _shoot_maul() -> void:
 func _find_dash_maul_targets(flat_direction: Vector3) -> Array[Node3D]:
 	var targets: Array[Node3D] = []
 	var impact_center := global_position + flat_direction * 2.75
+	var ray_exclusions: Array[RID] = [get_rid()]
+	for hostile in get_tree().get_nodes_in_group("hostiles"):
+		if hostile is CollisionObject3D:
+			ray_exclusions.append((hostile as CollisionObject3D).get_rid())
+
 	for candidate in get_tree().get_nodes_in_group("hostiles"):
 		var target := candidate as Node3D
 		if not is_instance_valid(target) or bool(target.get("is_defeated")):
@@ -756,6 +761,10 @@ func _find_dash_maul_targets(flat_direction: Vector3) -> Array[Node3D]:
 		var from_player := target.global_position - global_position
 		var flat_to_target := Vector3(from_player.x, 0.0, from_player.z)
 		if flat_to_target.length() > 0.1 and flat_direction.dot(flat_to_target.normalized()) < 0.24:
+			continue
+		var ray := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.65, target.global_position + Vector3.UP * 0.55)
+		ray.exclude = ray_exclusions
+		if not get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
 			continue
 		targets.append(target)
 	return targets
@@ -776,7 +785,7 @@ func _phase_dash_lane_enemies(flat_direction: Vector3) -> void:
 		if along_dash < -0.7 or along_dash > 7.2:
 			continue
 		var lateral_distance := (horizontal - flat_direction * along_dash).length()
-		if lateral_distance > 2.65:
+		if lateral_distance > 3.0:
 			continue
 		var existing_timer = target.get("dash_pass_timer")
 		if existing_timer is Timer and existing_timer.time_left > 0.0:
@@ -896,6 +905,7 @@ func begin_parry() -> void:
 		return
 	parry_window_timer = 0.23
 	parry_cooldown_timer = 1.35
+	parry_pulse_hits = 0
 	_play_sfx("deflect")
 
 func resolve_parry(attacker: Node3D) -> bool:
