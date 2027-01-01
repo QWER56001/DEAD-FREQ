@@ -706,6 +706,10 @@ func _shoot_maul() -> void:
 		var dash_target := _find_dash_maul_target(flat_direction)
 		if is_instance_valid(dash_target):
 			var critical_damage := (94.0 if overdrive_timer > 0.0 else 82.0) * 2.35
+			# Preserve a short burst of forward momentum so the player exits the target.
+			dash_timer = maxf(dash_timer, 0.14)
+			velocity.x = flat_direction.x * 23.0
+			velocity.z = flat_direction.z * 23.0
 			dash_target.call("begin_dash_pass_through", 0.24)
 			dash_target.call("take_damage", critical_damage)
 			if dash_target.has_method("receive_melee_hit"):
