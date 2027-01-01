@@ -1239,7 +1239,8 @@ func _update_hud(delta: float) -> void:
 	var parry_success := float(player.get("parry_success_timer"))
 	var parry_cooldown := float(player.get("parry_cooldown_timer"))
 	if parry_success > 0.0:
-		parry_label.text = "DEFLECT  /  SUCCESS"
+		var pulse_hits := int(player.get("parry_pulse_hits"))
+		parry_label.text = "DEFLECT  /  PULSE x%d" % pulse_hits if pulse_hits > 0 else "DEFLECT  /  SUCCESS"
 		parry_label.add_theme_color_override("font_color", Color(0.18, 1.0, 0.78))
 	elif parry_window > 0.0:
 		parry_label.text = "DEFLECT  /  WINDOW OPEN"
