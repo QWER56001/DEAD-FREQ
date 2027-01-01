@@ -14,7 +14,8 @@ A retro-CGI biomechanical arena FPS prototype built for Godot 4.8.
 - Resonance combo: consecutive direct hits build charge; misses break the chain
 - Resonance Overdrive: full charge temporarily increases weapon fire rate and damage
 - Echo decoy replays the last 2.4 seconds of movement and draws nearby enemies away
-- Deflect: a short timed parry against clearly telegraphed close-range attacks
+- Deflect: a short timed parry against clearly telegraphed close-range attacks; a successful parry releases a short-range pulse that damages and pushes nearby hostiles
+- Resonance Relays: four shootable arena pylons can be activated with firearms; each sends out several local pulses that stagger hostiles and feed a little Resonance back to the player
 - Three enemy archetypes with distinct silhouettes, materials, segmented two-joint limbs and individual procedural gait animations:
   - Sentinel — balanced hovering pursuer
   - Skitter — fast, weaving six-limbed attacker
@@ -28,6 +29,7 @@ A retro-CGI biomechanical arena FPS prototype built for Godot 4.8.
 - Target scan identifies hostile archetypes and shows core integrity, range and attack warning
 - Retro instrument HUD with vitality, Resonance, Echo and Deflect readouts
 - Enclosed two-storey Reactor Bay, 60 × 60 units, with an upper service-ring balcony, open central atrium, two broad connecting ramps, solid perimeter walls, reactor gantry, floor inlays and mixed practical lighting
+- Four lower-arena Resonance Relays sit around the central ring, connected by recessed cyan floor conduits; the new nodes add small pieces of cover and create local control points
 - Softened retro post-processing: lower contrast and saturation, subtle color quantization, fine dithering, faint scanlines and restrained vignette; the biomechanical material shader also uses gentler vein and pore contrast
 - Softer procedural sound effects with reduced noise and a low-pass filter to tame sharp high frequencies; enemy cues remain spatialized in 3D
 - Quiet, beatless reactor background score layered under the machinery hum, with separate sound-effect and ambience/score volume controls
@@ -44,7 +46,7 @@ A retro-CGI biomechanical arena FPS prototype built for Godot 4.8.
 | Mouse | Look |
 | Space | Jump |
 | Shift | Dash |
-| Left mouse | Fire / melee swing; during a dash with Gravity Maul, strike to trigger a multi-target critical impact and pass through the crowd |
+| Left mouse | Fire / melee swing; shoot a Resonance Relay to activate its pulses; during a dash with Gravity Maul, strike to trigger a multi-target critical impact and pass through the crowd |
 | 1 / 2 / 3 / 4 or mouse wheel | Switch weapon |
 | E | Deploy Echo decoy |
 | Right mouse / F | Timed Deflect; a successful parry releases a short-range pulse that damages and pushes nearby hostiles |
