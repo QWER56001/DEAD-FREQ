@@ -32,6 +32,8 @@ var reactor_fill_light: OmniLight3D
 var reactor_clock := 0.0
 var weapon_label: Label
 var pause_layer: CanvasLayer
+var pause_root: Control
+var pause_background: ColorRect
 var pause_panel: PanelContainer
 var pause_column: VBoxContainer
 var pause_title_label: Label
@@ -843,19 +845,37 @@ func _build_pause_menu() -> void:
 	pause_layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(pause_layer)
 
+	pause_root = Control.new()
+	pause_root.name = "PauseRoot"
+	pause_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pause_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pause_layer.add_child(pause_root)
+
 	var shade := ColorRect.new()
 	shade.name = "PauseShade"
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	shade.color = Color(0.008, 0.014, 0.016, 0.9)
 	shade.mouse_filter = Control.MOUSE_FILTER_STOP
-	pause_layer.add_child(shade)
+	pause_root.add_child(shade)
+
+	pause_background = ColorRect.new()
+	pause_background.name = "PauseTerminalBackground"
+	pause_background.set_anchors_preset(Control.PRESET_CENTER)
+	pause_background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pause_shader_material := ShaderMaterial.new()
+	pause_shader_material.shader = load("res://shaders/pause_terminal.gdshader")
+	pause_background.material = pause_shader_material
+	pause_root.add_child(pause_background)
 
 	pause_panel = PanelContainer.new()
 	pause_panel.name = "PausePanel"
 	pause_panel.set_anchors_preset(Control.PRESET_CENTER)
 	pause_panel.custom_minimum_size = Vector2.ZERO
 	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.025, 0.04, 0.043, 0.99)
+	panel_style.bg_color = Color(0.006, 0.014, 0.016, 0.22)
+	panel_style.shadow_color = Color(0.0, 0.0, 0.0, 0.62)
+	panel_style.shadow_size = 18
+	panel_style.shadow_offset = Vector2(0, 8)
 	panel_style.border_color = Color(0.16, 0.68, 0.62, 0.9)
 	panel_style.set_border_width_all(1)
 	panel_style.border_width_left = 4
@@ -865,7 +885,7 @@ func _build_pause_menu() -> void:
 	panel_style.content_margin_top = 18.0
 	panel_style.content_margin_bottom = 18.0
 	pause_panel.add_theme_stylebox_override("panel", panel_style)
-	pause_layer.add_child(pause_panel)
+	pause_root.add_child(pause_panel)
 
 	var pause_scroll := ScrollContainer.new()
 	pause_scroll.name = "PauseScroll"
@@ -1020,19 +1040,40 @@ func _style_pause_button(button: Button, accent: bool = false) -> void:
 
 
 func _layout_pause_menu() -> void:
-	if not is_instance_valid(pause_panel):
+	if not is_instance_valid(pause_panel) or not is_instance_valid(pause_root):
 		return
 	var viewport_size := get_viewport().get_visible_rect().size
+	pause_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pause_root.offset_left = 0.0
+	pause_root.offset_top = 0.0
+	pause_root.offset_right = 0.0
+	pause_root.offset_bottom = 0.0
+
 	var available_width := maxf(1.0, viewport_size.x - 28.0)
 	var available_height := maxf(1.0, viewport_size.y - 28.0)
 	var panel_width := minf(440.0, available_width)
 	var panel_height := minf(560.0, available_height)
-	pause_panel.position = Vector2(-panel_width * 0.5, -panel_height * 0.5)
-	pause_panel.size = Vector2(panel_width, panel_height)
+	var left := -panel_width * 0.5
+	var top := -panel_height * 0.5
+
+	pause_panel.set_anchors_preset(Control.PRESET_CENTER)
+	pause_panel.offset_left = left
+	pause_panel.offset_top = top
+	pause_panel.offset_right = -left
+	pause_panel.offset_bottom = -top
 	pause_panel.custom_minimum_size = Vector2.ZERO
+
+	if is_instance_valid(pause_background):
+		pause_background.set_anchors_preset(Control.PRESET_CENTER)
+		pause_background.offset_left = left
+		pause_background.offset_top = top
+		pause_background.offset_right = -left
+		pause_background.offset_bottom = -top
+
 	if is_instance_valid(pause_title_label):
 		var title_size := 24 if panel_width > 360.0 else 20
 		pause_title_label.add_theme_font_size_override("font_size", title_size)
+
 func _load_touch_controls_setting() -> bool:
 	var settings := ConfigFile.new()
 	var result := settings.load("user://settings.cfg")
