@@ -8,6 +8,7 @@ const MOUSE_SENS := 0.0022
 const RECORD_STEP := 0.06
 const RECORD_TIME := 2.4
 const DASH_MAUL_WINDOW := 0.34
+const DASH_PHASE_DURATION := 0.56
 
 var health := 100.0
 var resonance := 0.0
@@ -35,6 +36,7 @@ var echo_time_remaining := 0.0
 var parry_window_timer := 0.0
 var parry_cooldown_timer := 0.0
 var parry_success_timer := 0.0
+var parry_pulse_hits := 0
 
 var aiming_at_enemy := false
 var aim_target_health := 0.0
@@ -473,6 +475,12 @@ func _physics_process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, direction.x * SPEED, 38.0 * delta)
 		velocity.z = move_toward(velocity.z, direction.z * SPEED, 38.0 * delta)
 
+	var dash_lane_active := dash_timer > 0.0 or (dash_combo_window > 0.0 and not dash_combo_used)
+	if dash_lane_active:
+		var dash_heading := Vector3(velocity.x, 0.0, velocity.z).normalized()
+		if dash_heading.length_squared() > 0.01:
+			_phase_dash_lane_enemies(dash_heading)
+
 	move_and_slide()
 	if not was_on_floor and is_on_floor():
 		landing_dip = 0.12
@@ -702,22 +710,23 @@ func _shoot_maul() -> void:
 	var struck := 0
 
 	if dash_combo_ready:
-		var dash_target := _find_dash_maul_target(flat_direction)
-		if is_instance_valid(dash_target):
+		var dash_targets := _find_dash_maul_targets(flat_direction)
+		if not dash_targets.is_empty():
 			var critical_damage := (94.0 if overdrive_timer > 0.0 else 82.0) * 2.35
-			# Preserve a short burst of forward momentum so the player exits the target.
-			dash_timer = maxf(dash_timer, 0.14)
+			# Carry the player through the whole cluster instead of stopping at its first body.
+			dash_timer = maxf(dash_timer, 0.18)
 			velocity.x = flat_direction.x * 23.0
 			velocity.z = flat_direction.z * 23.0
-			dash_target.call("begin_dash_pass_through", 0.24)
-			dash_target.call("take_damage", critical_damage)
-			if dash_target.has_method("receive_melee_hit"):
-				dash_target.call("receive_melee_hit", flat_direction, 5.0)
-			_spawn_beam(global_position + Vector3.UP * 0.78, dash_target.global_position + Vector3.UP * 0.52, Color(0.14, 1.0, 0.82), 0.15, 0.16)
-			struck = 1
-			critical_hit_timer = 0.62
-			hit_confirm_timer = 0.32
-			_add_resonance(18.0)
+			for dash_target in dash_targets:
+				dash_target.call("begin_dash_pass_through", DASH_PHASE_DURATION)
+				dash_target.call("take_damage", critical_damage)
+				if dash_target.has_method("receive_melee_hit"):
+					dash_target.call("receive_melee_hit", flat_direction, 5.5)
+				_spawn_beam(global_position + Vector3.UP * 0.78, dash_target.global_position + Vector3.UP * 0.52, Color(0.14, 1.0, 0.82), 0.13, 0.15)
+			struck = dash_targets.size()
+			critical_hit_timer = 0.72
+			hit_confirm_timer = 0.38
+			_add_resonance(18.0 + float(mini(struck - 1, 5)) * 2.5)
 			_register_combo()
 			_play_sfx("impact")
 		else:
@@ -731,47 +740,48 @@ func _shoot_maul() -> void:
 	_muzzle_flash(Color(0.08, 0.95, 0.82), 2.0 if struck > 0 else 1.5)
 
 
-func _find_dash_maul_target(flat_direction: Vector3) -> Node3D:
-	var center := global_position + flat_direction * 2.3 + Vector3.UP * 0.12
-	var hit_shape := SphereShape3D.new()
-	hit_shape.radius = 1.75
-	var query := PhysicsShapeQueryParameters3D.new()
-	query.shape = hit_shape
-	query.transform = Transform3D(Basis.IDENTITY, center)
-	query.exclude = [get_rid()]
-	query.collide_with_bodies = true
-	var contacts := get_world_3d().direct_space_state.intersect_shape(query, 24)
-	var best_target: Node3D
-	var best_distance := INF
+func _find_dash_maul_targets(flat_direction: Vector3) -> Array[Node3D]:
+	var targets: Array[Node3D] = []
+	var impact_center := global_position + flat_direction * 2.75
+	for candidate in get_tree().get_nodes_in_group("hostiles"):
+		var target := candidate as Node3D
+		if not is_instance_valid(target) or bool(target.get("is_defeated")):
+			continue
+		if not target.has_method("take_damage") or not target.has_method("begin_dash_pass_through"):
+			continue
+		var offset := target.global_position - impact_center
+		var horizontal_offset := Vector3(offset.x, 0.0, offset.z)
+		if horizontal_offset.length() > 2.85 or absf(offset.y) > 1.95:
+			continue
+		var from_player := target.global_position - global_position
+		var flat_to_target := Vector3(from_player.x, 0.0, from_player.z)
+		if flat_to_target.length() > 0.1 and flat_direction.dot(flat_to_target.normalized()) < 0.24:
+			continue
+		targets.append(target)
+	return targets
 
-	for contact in contacts:
-		var target: Object = contact.get("collider")
-		if target == null or not target.has_method("take_damage") or not target.has_method("begin_dash_pass_through"):
-			continue
-		var target_node := target as Node3D
-		if not is_instance_valid(target_node):
-			continue
-		var to_target := target_node.global_position - global_position
-		var horizontal := Vector3(to_target.x, 0.0, to_target.z)
-		var distance := horizontal.length()
-		if distance < 0.1 or distance > 4.5 or absf(to_target.y) > 1.8:
-			continue
-		if flat_direction.dot(horizontal.normalized()) < 0.62:
-			continue
 
-		var ray_start := global_position + Vector3.UP * 0.65
-		var ray_end := target_node.global_position + Vector3.UP * 0.55
-		var ray := PhysicsRayQueryParameters3D.create(ray_start, ray_end)
-		ray.exclude = [get_rid()]
-		var obstruction := get_world_3d().direct_space_state.intersect_ray(ray)
-		if not obstruction.is_empty() and obstruction.get("collider") != target:
+func _phase_dash_lane_enemies(flat_direction: Vector3) -> void:
+	for candidate in get_tree().get_nodes_in_group("hostiles"):
+		var target := candidate as Node3D
+		if not is_instance_valid(target) or bool(target.get("is_defeated")):
 			continue
-
-		if distance < best_distance:
-			best_distance = distance
-			best_target = target_node
-
-	return best_target
+		if not target.has_method("begin_dash_pass_through"):
+			continue
+		var offset := target.global_position - global_position
+		if absf(offset.y) > 1.95:
+			continue
+		var horizontal := Vector3(offset.x, 0.0, offset.z)
+		var along_dash := horizontal.dot(flat_direction)
+		if along_dash < -0.7 or along_dash > 7.2:
+			continue
+		var lateral_distance := (horizontal - flat_direction * along_dash).length()
+		if lateral_distance > 2.65:
+			continue
+		var existing_timer = target.get("dash_pass_timer")
+		if existing_timer is Timer and existing_timer.time_left > 0.0:
+			continue
+		target.call("begin_dash_pass_through", DASH_PHASE_DURATION)
 
 
 func _perform_standard_maul_swing(flat_direction: Vector3) -> int:
@@ -893,10 +903,34 @@ func resolve_parry(attacker: Node3D) -> bool:
 		return false
 	parry_window_timer = 0.0
 	parry_success_timer = 0.42
-	_add_resonance(12.0)
 	if is_instance_valid(attacker) and attacker.has_method("on_parried"):
 		attacker.call("on_parried")
+	parry_pulse_hits = _emit_deflect_pulse()
+	_add_resonance(12.0 + minf(float(parry_pulse_hits), 5.0) * 2.0)
+	if parry_pulse_hits > 0:
+		_play_sfx("impact")
 	return true
+
+
+func _emit_deflect_pulse() -> int:
+	var struck := 0
+	for candidate in get_tree().get_nodes_in_group("hostiles"):
+		var target := candidate as Node3D
+		if not is_instance_valid(target) or bool(target.get("is_defeated")):
+			continue
+		if not target.has_method("take_damage"):
+			continue
+		var offset := target.global_position - global_position
+		if absf(offset.y) > 1.9 or offset.length() > 4.35:
+			continue
+		var push_direction := Vector3(offset.x, 0.0, offset.z).normalized()
+		if push_direction.length_squared() < 0.01:
+			push_direction = -global_transform.basis.z
+		target.call("take_damage", 14.0)
+		if target.has_method("receive_melee_hit"):
+			target.call("receive_melee_hit", push_direction, 5.6)
+		struck += 1
+	return struck
 
 func _register_combo() -> void:
 	combo_count += 1
