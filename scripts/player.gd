@@ -224,6 +224,14 @@ func _build_carbine(model: Node3D) -> void:
 		_weapon_box(model, Vector3(0.045, 0.075, 0.32), Vector3(side * 0.13, 0.02, -0.23), edge)
 		for i in range(3):
 			_weapon_box(model, Vector3(0.018, 0.035, 0.052), Vector3(side * 0.156, 0.022, -0.34 + float(i) * 0.085), rubber)
+	# Raised sight rail, side service panels and fastener heads add a manufactured profile.
+	_weapon_box(model, Vector3(0.10, 0.035, 0.28), Vector3(0, 0.205, -0.16), dark)
+	_weapon_box(model, Vector3(0.065, 0.025, 0.14), Vector3(0, 0.232, -0.29), pale)
+	for side in [-1.0, 1.0]:
+		_weapon_box(model, Vector3(0.026, 0.105, 0.18), Vector3(side * 0.145, 0.0, 0.055), shell)
+		_weapon_sphere(model, 0.018, Vector3(side * 0.164, 0.04, 0.015), edge, 6, 3)
+		for i in range(3):
+			_weapon_box(model, Vector3(0.018, 0.018, 0.035), Vector3(side * 0.163, -0.005, -0.015 + float(i) * 0.055), rubber)
 	_weapon_box(model, Vector3(0.24, 0.035, 0.08), Vector3(0, 0.15, -0.29), pale)
 	_weapon_sphere(model, 0.045, Vector3(0, 0.205, -0.29), red, 6, 3)
 	coil_material = red
@@ -251,8 +259,15 @@ func _build_scattergun(model: Node3D) -> void:
 	for i in range(3):
 		_weapon_cylinder(model, 0.13, 0.034, Vector3(0.19, -0.015, 0.12 - float(i) * 0.115), brass, Vector3(0, 0, PI / 2.0), 8)
 		_weapon_cylinder(model, 0.026, 0.036, Vector3(0.255, -0.015, 0.12 - float(i) * 0.115), edge, Vector3(0, 0, PI / 2.0), 8)
+	# Reinforced receiver plates, vent cuts and a clear top spine.
+	for side in [-1.0, 1.0]:
+		_weapon_box(model, Vector3(0.026, 0.12, 0.24), Vector3(side * 0.18, 0.045, -0.08), edge)
+		_weapon_box(model, Vector3(0.035, 0.06, 0.11), Vector3(side * 0.20, 0.055, 0.19), dark)
+		for i in range(3):
+			_weapon_box(model, Vector3(0.018, 0.022, 0.055), Vector3(side * 0.202, 0.055, -0.14 + float(i) * 0.07), warning)
 	_weapon_box(model, Vector3(0.09, 0.045, 0.42), Vector3(0, 0.19, -0.35), dark)
 	_weapon_box(model, Vector3(0.06, 0.055, 0.12), Vector3(0, 0.22, -0.72), warning)
+	_weapon_box(model, Vector3(0.16, 0.025, 0.15), Vector3(0, 0.18, 0.19), edge)
 
 func _build_lance(model: Node3D) -> void:
 	var dark := _material(Color(0.025, 0.04, 0.045))
@@ -274,6 +289,11 @@ func _build_lance(model: Node3D) -> void:
 	for side in [-1.0, 1.0]:
 		_weapon_box(model, Vector3(0.045, 0.075, 0.48), Vector3(side * 0.095, 0.015, -0.65), ceramic, Vector3(0, side * 0.1, side * 0.08))
 		_weapon_box(model, Vector3(0.035, 0.05, 0.25), Vector3(side * 0.13, 0.015, -0.93), edge, Vector3(0, side * 0.24, 0))
+	# An emitter cage and ceramic status plates make the lance read as a precision instrument.
+	for side in [-1.0, 1.0]:
+		_weapon_box(model, Vector3(0.055, 0.13, 0.19), Vector3(side * 0.13, 0.035, -0.32), ceramic, Vector3(0, side * 0.12, side * 0.08))
+		_weapon_box(model, Vector3(0.025, 0.08, 0.13), Vector3(side * 0.16, 0.035, -0.61), cyan)
+		_weapon_sphere(model, 0.025, Vector3(side * 0.17, 0.04, -0.28), cyan, 6, 3)
 	_weapon_box(model, Vector3(0.25, 0.045, 0.09), Vector3(0, 0.12, -0.2), ceramic)
 	_weapon_sphere(model, 0.048, Vector3(0, 0.18, -0.2), cyan, 6, 3)
 
