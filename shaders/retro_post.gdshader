@@ -18,9 +18,9 @@ float pixel_hash(vec2 pixel) {
 void fragment() {
 	vec2 pixel = floor(SCREEN_UV * pixel_resolution);
 	vec2 snapped_uv = (pixel + vec2(0.5)) / pixel_resolution;
-	vec3 source_color = texture(screen_texture, SCREEN_UV).rgb;
+	vec3 scene_rgb = texture(screen_texture, SCREEN_UV).rgb;
 	vec3 pixel_color = texture(screen_texture, snapped_uv).rgb;
-	vec3 color = mix(source_color, pixel_color, 0.34);
+	vec3 color = mix(scene_rgb, pixel_color, 0.34);
 
 	float luminance = dot(color, vec3(0.2126, 0.7152, 0.0722));
 	color = mix(vec3(luminance), color, saturation_strength);
