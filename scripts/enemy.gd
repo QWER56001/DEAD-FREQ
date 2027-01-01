@@ -39,6 +39,12 @@ var route_target_level := -1
 var route_ramp_side := 1.0
 var stuck_timer := 0.0
 var avoidance_bias := -1.0
+var limb_pivots: Array[Node3D] = []
+var knee_pivots: Array[Node3D] = []
+var limb_phase_offsets: Array[float] = []
+var limb_rest_positions: Array[Vector3] = []
+var limb_rest_rotations: Array[Vector3] = []
+var knee_rest_rotations: Array[Vector3] = []
 
 const FLOOR_SPLIT_Y := 2.7
 const RING_CENTER := 22.1
@@ -262,26 +268,26 @@ func _build_body() -> void:
 	_build_variant_parts(shell, armor, dark, cable)
 
 func _build_variant_parts(shell: Material, armor: Material, dark: Material, cable: Material) -> void:
+	limb_pivots.clear()
+	knee_pivots.clear()
+	limb_phase_offsets.clear()
+	limb_rest_positions.clear()
+	limb_rest_rotations.clear()
+	knee_rest_rotations.clear()
+
 	if variant_id == 1:
-		# Skitter carries six long articulated limbs and a split sensor crest.
-		for i in range(6):
-			var angle := TAU * float(i) / 6.0
-			var leg_mesh := CylinderMesh.new()
-			leg_mesh.top_radius = 0.025
-			leg_mesh.bottom_radius = 0.065
-			leg_mesh.height = 0.82
-			leg_mesh.radial_segments = 5
-			var leg := _part(visual_root, leg_mesh, Vector3(cos(angle) * 0.35, -0.22, sin(angle) * 0.35), cable)
-			leg.rotation = Vector3(sin(angle) * 0.52, 0.0, cos(angle) * 0.52)
-			var knee := _part(visual_root, _box(Vector3(0.12, 0.13, 0.14)), Vector3(cos(angle) * 0.58, -0.43, sin(angle) * 0.58), armor)
-			knee.rotation.y = -angle
+		# Skitter: six narrow, two-joint limbs with a quick alternating gait.
+		_add_segmented_limbs(6, 0.38, 0.58, 0.36, 0.115, shell, armor, dark, cable)
 		for side in [-1.0, 1.0]:
 			var crest := _part(visual_root, _box(Vector3(0.07, 0.44, 0.08)), Vector3(side * 0.13, 0.76, -0.06), armor)
 			crest.rotation.z = side * -0.42
+			_part(visual_root, _box(Vector3(0.10, 0.16, 0.20)), Vector3(side * 0.24, 0.38, 0.20), dark, Vector3(0, 0, side * 0.28))
 	elif variant_id == 2:
-		# Bulwark's layered frontal shield and heavy shoulder blocks define a tank silhouette.
+		# Bulwark: four thick articulated supports beneath the expanded shield chassis.
+		_add_segmented_limbs(4, 0.34, 0.47, 0.49, 0.205, shell, armor, dark, cable)
 		_part(visual_root, _box(Vector3(0.9, 0.68, 0.18)), Vector3(0, 0.16, -0.43), armor, Vector3(0.08, 0.0, 0.0))
 		_part(visual_root, _box(Vector3(0.58, 0.13, 0.12)), Vector3(0, 0.52, -0.48), dark)
+		_part(visual_root, _box(Vector3(0.72, 0.09, 0.10)), Vector3(0, -0.23, -0.47), shell)
 		for side in [-1.0, 1.0]:
 			var shoulder := _part(visual_root, _box(Vector3(0.36, 0.55, 0.36)), Vector3(side * 0.52, 0.28, 0.02), armor)
 			shoulder.rotation.z = -side * 0.18
@@ -293,6 +299,85 @@ func _build_variant_parts(shell: Material, armor: Material, dark: Material, cabl
 			var horn := _part(visual_root, horn_mesh, Vector3(side * 0.52, 0.62, -0.08), dark)
 			horn.rotation.z = -side * 0.72
 			_part(visual_root, _box(Vector3(0.18, 0.12, 0.21)), Vector3(side * 0.36, -0.18, -0.38), shell)
+	else:
+		# Sentinel: four compact, offset limbs expose the central glowing sensor.
+		_add_segmented_limbs(4, 0.38, 0.54, 0.31, 0.145, shell, armor, dark, cable)
+		for side in [-1.0, 1.0]:
+			_part(visual_root, _box(Vector3(0.12, 0.22, 0.28)), Vector3(side * 0.43, -0.02, 0.12), armor, Vector3(0, 0, side * 0.24))
+			_part(visual_root, _box(Vector3(0.08, 0.06, 0.21)), Vector3(side * 0.43, -0.14, 0.16), cable)
+
+func _add_segmented_limbs(count: int, upper_length: float, lower_length: float, hip_radius: float, limb_width: float, shell: Material, armor: Material, dark: Material, cable: Material) -> void:
+	for i in range(count):
+		var angle := TAU * float(i) / float(count) + PI / 4.0
+		var radial := Vector3(cos(angle), 0.0, sin(angle))
+		var hip := Node3D.new()
+		hip.name = "LimbPivot_%02d" % i
+		hip.position = Vector3(radial.x * hip_radius, -0.12, radial.z * hip_radius)
+		hip.rotation = Vector3(radial.z * 0.18, 0.0, -radial.x * 0.18)
+		visual_root.add_child(hip)
+		limb_pivots.append(hip)
+		limb_rest_positions.append(hip.position)
+		limb_rest_rotations.append(hip.rotation)
+		limb_phase_offsets.append((PI if i % 2 == 1 else 0.0) + angle * 0.34)
+
+		var upper_mesh := CylinderMesh.new()
+		upper_mesh.top_radius = limb_width * 0.30
+		upper_mesh.bottom_radius = limb_width * 0.62
+		upper_mesh.height = upper_length
+		upper_mesh.radial_segments = 6
+		_part(hip, upper_mesh, Vector3(0, -upper_length * 0.5, 0), cable)
+		_part(hip, _box(Vector3(limb_width * 1.45, upper_length * 0.42, limb_width * 0.72)), Vector3(0, -upper_length * 0.47, -limb_width * 0.13), armor, Vector3(0, 0, radial.x * 0.12))
+
+		var knee := Node3D.new()
+		knee.name = "KneePivot_%02d" % i
+		knee.position = Vector3(0, -upper_length, 0)
+		hip.add_child(knee)
+		knee_pivots.append(knee)
+		knee_rest_rotations.append(knee.rotation)
+		var joint_mesh := SphereMesh.new()
+		joint_mesh.radius = limb_width * 0.72
+		joint_mesh.height = limb_width * 1.35
+		joint_mesh.radial_segments = 6
+		joint_mesh.rings = 4
+		_part(knee, joint_mesh, Vector3.ZERO, dark)
+		_part(knee, _weapon_dummy_box_mesh(Vector3(limb_width * 1.55, limb_width * 0.62, limb_width * 1.15)), Vector3(0, -limb_width * 0.1, -limb_width * 0.16), armor)
+
+		var lower_mesh := CylinderMesh.new()
+		lower_mesh.top_radius = limb_width * 0.18
+		lower_mesh.bottom_radius = limb_width * 0.43
+		lower_mesh.height = lower_length
+		lower_mesh.radial_segments = 5
+		_part(knee, lower_mesh, Vector3(0, -lower_length * 0.5, 0), shell)
+		_part(knee, _box(Vector3(limb_width * 0.9, lower_length * 0.45, limb_width * 0.5)), Vector3(0, -lower_length * 0.48, -limb_width * 0.09), cable)
+		_part(knee, _box(Vector3(limb_width * 1.5, limb_width * 0.38, limb_width * 1.9)), Vector3(0, -lower_length, -limb_width * 0.12), armor)
+		for toe in [-1.0, 1.0]:
+			_part(knee, _box(Vector3(limb_width * 0.38, limb_width * 0.22, limb_width * 0.72)), Vector3(toe * limb_width * 0.42, -lower_length, -limb_width * 0.68), dark, Vector3(0, 0, toe * -0.18))
+
+func _weapon_dummy_box_mesh(size: Vector3) -> BoxMesh:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	return mesh
+
+func _animate_limb_rig(delta: float, movement: float, winding_up: bool) -> void:
+	var gait_speed := 10.5 if variant_id == 1 else (3.4 if variant_id == 2 else 6.4)
+	var swing_amount := 0.66 if variant_id == 1 else (0.22 if variant_id == 2 else 0.38)
+	var lift_amount := 0.13 if variant_id == 1 else (0.045 if variant_id == 2 else 0.075)
+	var motion_weight := 0.1 + clampf(movement, 0.0, 1.0) * 0.9
+	for i in range(limb_pivots.size()):
+		var phase := anim_time * gait_speed + limb_phase_offsets[i]
+		var swing := sin(phase)
+		var lift := maxf(0.0, cos(phase)) * lift_amount * movement
+		var hip := limb_pivots[i]
+		var rest_position := limb_rest_positions[i]
+		var rest_rotation := limb_rest_rotations[i]
+		hip.position = hip.position.lerp(rest_position + Vector3(0, lift, 0), delta * 12.0)
+		var fold := 0.16 if winding_up else (0.04 if attack_state == AttackState.RECOVERY else 0.0)
+		hip.rotation.x = rest_rotation.x + swing * swing_amount * motion_weight - fold
+		hip.rotation.z = rest_rotation.z + cos(phase) * swing_amount * 0.28 * motion_weight
+		var knee := knee_pivots[i]
+		var knee_rest := knee_rest_rotations[i]
+		var knee_bend := maxf(0.0, -swing) * (0.12 + movement * 0.48)
+		knee.rotation.x = knee_rest.x + knee_bend + (0.18 if winding_up else 0.0)
 
 func _build_attack_indicator() -> void:
 	var warning_material := _material(Color(0.88, 0.19, 0.045, 0.72), Color(0.85, 0.09, 0.015))
@@ -379,6 +464,8 @@ func _physics_process(delta: float) -> void:
 	if is_instance_valid(orbit_root):
 		var spin_rate := 3.8 if attack_state == AttackState.WINDUP else 0.82
 		orbit_root.rotation.y += delta * spin_rate
+	var movement_intensity := clampf(Vector2(velocity.x, velocity.z).length() / maxf(move_speed, 0.1), 0.0, 1.0)
+	_animate_limb_rig(delta, movement_intensity, winding_up)
 
 	var target: Node3D = player
 	var echo := get_tree().get_first_node_in_group("echo_decoy") as Node3D
