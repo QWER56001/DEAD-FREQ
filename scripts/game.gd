@@ -225,6 +225,7 @@ func _build_arena() -> void:
 		marker.rotation.y = -angle
 
 	_build_resonance_relays()
+	_build_lower_service_cover(raised_metal, edge_metal, dark_metal, amber, cyan)
 
 	# Large corner supports; the pale bands are the arena's readable navigation markers.
 	for x in [-26.0, 26.0]:
@@ -436,11 +437,43 @@ func _build_resonance_relays() -> void:
 		relay.process_mode = Node.PROCESS_MODE_PAUSABLE
 		add_child(relay)
 
-	# Four shallow conduits connect the relays to the central floor ring.
+	# Shallow conduits connect all four relays into a visible closed circuit.
 	var conduit_material := _mat(Color(0.08, 0.22, 0.22), Color(0.025, 0.16, 0.15), 0.52)
+	var relay_positions: Array[Vector3] = [
+		Vector3(9.2, 0.026, 0.0),
+		Vector3(0.0, 0.026, 9.2),
+		Vector3(-9.2, 0.026, 0.0),
+		Vector3(0.0, 0.026, -9.2)
+	]
+	for i in range(relay_positions.size()):
+		var from_point := relay_positions[i]
+		var to_point := relay_positions[(i + 1) % relay_positions.size()]
+		var delta := to_point - from_point
+		var link := _mesh_box((from_point + to_point) * 0.5, Vector3(0.075, 0.028, delta.length()), conduit_material)
+		link.rotation.y = atan2(delta.x, delta.z)
 	for side in [-1.0, 1.0]:
 		_mesh_box(Vector3(side * 7.25, 0.026, 0.0), Vector3(3.0, 0.028, 0.075), conduit_material)
 		_mesh_box(Vector3(0.0, 0.026, side * 7.25), Vector3(0.075, 0.028, 3.0), conduit_material)
+
+
+func _build_lower_service_cover(raised_material: Material, trim_material: Material, dark_material: Material, amber_material: Material, cyan_material: Material) -> void:
+	var barricades: Array[Dictionary] = [
+		{"position": Vector3(-18.0, 0.88, -6.5), "yaw": 0.18, "accent": amber_material},
+		{"position": Vector3(18.0, 0.88, 6.5), "yaw": -0.18, "accent": cyan_material},
+		{"position": Vector3(-6.5, 0.88, 18.0), "yaw": PI * 0.5 + 0.18, "accent": cyan_material},
+		{"position": Vector3(6.5, 0.88, -18.0), "yaw": PI * 0.5 - 0.18, "accent": amber_material}
+	]
+	for barricade in barricades:
+		var position: Vector3 = barricade["position"]
+		var yaw: float = barricade["yaw"]
+		var accent: Material = barricade["accent"]
+		_ramp_box(position, Vector3(3.8, 1.76, 0.82), Vector3(0.0, yaw, 0.0), raised_material)
+		var cap := _mesh_box(position + Vector3.UP * 0.91, Vector3(3.25, 0.07, 0.12), accent)
+		cap.rotation.y = yaw
+		var base := _mesh_box(position - Vector3.UP * 0.84, Vector3(3.7, 0.1, 0.9), dark_material)
+		base.rotation.y = yaw
+		var indicator := _mesh_box(position + Vector3(0.0, 0.2, 0.43), Vector3(0.38, 0.28, 0.06), trim_material)
+		indicator.rotation.y = yaw
 
 
 func _spawn_player() -> void:
@@ -1250,6 +1283,7 @@ func _update_hud(delta: float) -> void:
 	var relay_ready := 0
 	var relay_active := 0
 	var relay_recharging := 0
+	var relay_linking := 0
 	for relay in get_tree().get_nodes_in_group("resonance_relays"):
 		if not relay.has_method("get_state_code"):
 			continue
@@ -1260,7 +1294,11 @@ func _update_hud(delta: float) -> void:
 				relay_recharging += 1
 			2:
 				relay_active += 1
+			3:
+				relay_linking += 1
 	relay_label.text = "RELAYS  /  %d READY  ·  %d ACTIVE" % [relay_ready, relay_active]
+	if relay_linking > 0:
+		relay_label.text += "  ·  LINK %d" % relay_linking
 	if relay_active > 0:
 		relay_label.add_theme_color_override("font_color", Color(0.18, 1.0, 0.82))
 	elif relay_recharging > 0 and relay_ready == 0:
