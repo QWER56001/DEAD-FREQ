@@ -30,6 +30,7 @@ A retro-CGI biomechanical arena FPS prototype built for Godot 4.8.
 - Retro instrument HUD with vitality, Resonance, Echo and Deflect readouts
 - Enclosed two-storey Reactor Bay, 60 × 60 units, with an upper service-ring balcony, open central atrium, two broad connecting ramps, solid perimeter walls, reactor gantry, floor inlays and mixed practical lighting
 - Four lower-arena Resonance Relays sit around the central ring, connected by recessed cyan floor conduits; four angled service barricades add new cover positions along the lower lanes
+- Reactor Surge: a warning precedes a fast expanding shockwave across the lower arena; jump over it or escape to the upper service ring, while grounded hostiles are damaged and knocked back
 - Softened retro post-processing: lower contrast and saturation, subtle color quantization, fine dithering, faint scanlines and restrained vignette; the biomechanical material shader also uses gentler vein and pore contrast
 - Softer procedural sound effects with reduced noise and a low-pass filter to tame sharp high frequencies; enemy cues remain spatialized in 3D
 - Quiet, beatless reactor background score layered under the machinery hum, with separate sound-effect and ambience/score volume controls
