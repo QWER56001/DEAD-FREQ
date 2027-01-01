@@ -654,6 +654,7 @@ func _shoot_lance() -> void:
 	var end_point := origin + direction * 72.0
 	var exclusions: Array[RID] = [get_rid()]
 	var targets_hit := 0
+	var relay_activated := false
 	for pierce_index in range(3):
 		var query := PhysicsRayQueryParameters3D.create(ray_origin, origin + direction * 72.0)
 		query.exclude = exclusions
@@ -662,7 +663,12 @@ func _shoot_lance() -> void:
 			break
 		end_point = hit["position"]
 		var collider: Object = hit.get("collider")
-		if collider == null or not collider.has_method("take_damage"):
+		if collider == null:
+			break
+		if collider.has_method("activate_from_player"):
+			relay_activated = bool(collider.call("activate_from_player", self))
+			break
+		if not collider.has_method("take_damage"):
 			break
 		var damage_amount := 58.0 if pierce_index == 0 else (34.0 if pierce_index == 1 else 22.0)
 		if is_overdrive:
@@ -672,8 +678,8 @@ func _shoot_lance() -> void:
 		if collider is CollisionObject3D:
 			exclusions.append((collider as CollisionObject3D).get_rid())
 		ray_origin = end_point + direction * 0.16
-	_spawn_beam(origin, end_point, Color(0.08, 1.0, 0.86) if targets_hit > 0 else Color(0.06, 0.52, 0.5), 0.075, 0.19)
-	if targets_hit > 0:
+	_spawn_beam(origin, end_point, Color(0.08, 1.0, 0.86) if targets_hit > 0 or relay_activated else Color(0.06, 0.52, 0.5), 0.075, 0.19)
+	if targets_hit > 0 or relay_activated:
 		_register_combo()
 		_add_resonance(9.0 + float(targets_hit) * 4.0)
 		hit_confirm_timer = 0.18
@@ -844,6 +850,11 @@ func _fire_ray(spread: float, max_distance: float, damage_amount: float, color: 
 	var end_point: Vector3 = hit["position"] if not hit.is_empty() else destination
 	if not hit.is_empty():
 		var target: Object = hit.get("collider")
+		if target != null and target.has_method("activate_from_player"):
+			var activated := bool(target.call("activate_from_player", self))
+			_spawn_beam(origin, end_point, Color(0.12, 1.0, 0.84) if activated else color.darkened(0.2), width, duration)
+			hit_confirm_timer = 0.14 if activated else 0.0
+			return activated
 		if target != null and target.has_method("take_damage"):
 			target.call("take_damage", damage_amount)
 			_spawn_beam(origin, end_point, color, width, duration)
@@ -971,6 +982,13 @@ func _finish_overdrive() -> void:
 	if is_instance_valid(coil_material):
 		coil_material.emission = Color(0.9, 0.055, 0.012)
 		coil_material.albedo_color = Color(0.7, 0.17, 0.07)
+
+func on_relay_pulse(hit_count: int) -> void:
+	if hit_count <= 0:
+		return
+	_add_resonance(minf(6.0, float(hit_count) * 1.5))
+	hit_confirm_timer = maxf(hit_confirm_timer, 0.16)
+
 
 func on_enemy_killed() -> void:
 	_add_resonance(12.0)
