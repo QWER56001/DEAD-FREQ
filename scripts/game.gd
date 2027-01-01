@@ -32,6 +32,15 @@ var reactor_core: MeshInstance3D
 var reactor_marker: MeshInstance3D
 var reactor_fill_light: OmniLight3D
 var reactor_clock := 0.0
+var surge_ring: MeshInstance3D
+var surge_ring_material: StandardMaterial3D
+var surge_label: Label
+var surge_state := 0
+var surge_timer := 21.0
+var surge_warning_timer := 0.0
+var surge_radius := 0.0
+var surge_hit_player := false
+var surge_hit_enemies: Dictionary = {}
 var weapon_label: Label
 var pause_layer: CanvasLayer
 var pause_root: Control
@@ -339,6 +348,13 @@ func _build_arena() -> void:
 	reactor_fill_light.shadow_enabled = false
 	add_child(reactor_fill_light)
 
+	surge_ring_material = _mat(Color(1.0, 0.34, 0.12, 0.72), Color(0.95, 0.12, 0.025), 0.36)
+	surge_ring_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	surge_ring_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	surge_ring = _mesh_torus(Vector3(0, 0.075, 0), 1.0, 0.9, surge_ring_material, Vector3(PI / 2.0, 0, 0))
+	surge_ring.visible = false
+	surge_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
 	var world := WorldEnvironment.new()
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
@@ -369,6 +385,78 @@ func _update_reactor(delta: float) -> void:
 		reactor_core.scale = Vector3.ONE * (1.0 + sin(reactor_clock * 2.1) * 0.025)
 	if is_instance_valid(reactor_fill_light):
 		reactor_fill_light.light_energy = 0.76 + 0.12 * sin(reactor_clock * 1.8)
+	_update_reactor_surge(delta)
+
+
+func _update_reactor_surge(delta: float) -> void:
+	if surge_state == 0:
+		surge_timer -= delta
+		if surge_timer <= 0.0:
+			surge_state = 1
+			surge_warning_timer = 2.5
+			surge_hit_player = false
+			surge_hit_enemies.clear()
+	elif surge_state == 1:
+		surge_warning_timer = maxf(0.0, surge_warning_timer - delta)
+		if is_instance_valid(reactor_fill_light):
+			reactor_fill_light.light_color = Color(1.0, 0.28, 0.08)
+			reactor_fill_light.light_energy = 1.25 + absf(sin(reactor_clock * 15.0)) * 1.7
+		if surge_warning_timer <= 0.0:
+			surge_state = 2
+			surge_radius = 1.5
+			surge_ring.visible = true
+			surge_ring.scale = Vector3(1.5, 1.0, 1.5)
+	elif surge_state == 2:
+		var previous_radius := surge_radius
+		surge_radius = minf(surge_radius + delta * 24.0, ARENA_HALF_SIZE - 0.5)
+		surge_ring.scale = Vector3(surge_radius, 1.0, surge_radius)
+		var ring_fade := clampf((ARENA_HALF_SIZE - surge_radius) / 18.0, 0.0, 1.0)
+		surge_ring_material.albedo_color = Color(1.0, 0.34, 0.12, ring_fade * 0.72)
+		surge_ring_material.emission = Color(0.95, 0.12, 0.025) * ring_fade
+		_apply_reactor_surge_hits(previous_radius, surge_radius)
+		if surge_radius >= ARENA_HALF_SIZE - 0.5:
+			surge_state = 0
+			surge_timer = 26.0
+			surge_ring.visible = false
+			surge_hit_enemies.clear()
+			if is_instance_valid(reactor_fill_light):
+				reactor_fill_light.light_color = Color(0.12, 0.62, 0.58)
+				reactor_fill_light.light_energy = 0.86
+
+
+func _apply_reactor_surge_hits(previous_radius: float, current_radius: float) -> void:
+	var inner_edge := maxf(0.0, previous_radius - 0.9)
+	var outer_edge := current_radius + 0.9
+	if is_instance_valid(player) and not surge_hit_player and player.global_position.y < 2.05:
+		var player_distance := Vector2(player.global_position.x, player.global_position.z).length()
+		if player_distance >= inner_edge and player_distance <= outer_edge:
+			surge_hit_player = true
+			player.call("damage", 18.0)
+			var player_push := Vector3(player.global_position.x, 0.0, player.global_position.z).normalized()
+			if player_push.length_squared() < 0.01:
+				player_push = Vector3.RIGHT
+			player.velocity.x += player_push.x * 7.5
+			player.velocity.z += player_push.z * 7.5
+
+	for candidate in get_tree().get_nodes_in_group("hostiles"):
+		var enemy := candidate as Node3D
+		if not is_instance_valid(enemy) or bool(enemy.get("is_defeated")):
+			continue
+		if enemy.global_position.y > 2.1:
+			continue
+		var enemy_id := enemy.get_instance_id()
+		if surge_hit_enemies.has(enemy_id):
+			continue
+		var enemy_distance := Vector2(enemy.global_position.x, enemy.global_position.z).length()
+		if enemy_distance < inner_edge or enemy_distance > outer_edge:
+			continue
+		surge_hit_enemies[enemy_id] = true
+		if enemy.has_method("take_damage"):
+			enemy.call("take_damage", 26.0)
+		if enemy.has_method("receive_melee_hit"):
+			var push_direction := Vector3(enemy.global_position.x, 0.0, enemy.global_position.z).normalized()
+			enemy.call("receive_melee_hit", push_direction, 8.0)
+
 
 func _mesh_torus(pos: Vector3, outer_radius: float, inner_radius: float, material: Material, rot: Vector3 = Vector3.ZERO, parent: Node3D = null) -> MeshInstance3D:
 	var instance := MeshInstance3D.new()
@@ -638,6 +726,16 @@ func _build_hud() -> void:
 	relay_label.add_theme_font_size_override("font_size", 10)
 	relay_label.add_theme_color_override("font_color", Color(0.72, 0.58, 0.24))
 	hud.add_child(relay_label)
+
+	surge_label = Label.new()
+	surge_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	surge_label.position = Vector2(-170, 18)
+	surge_label.size = Vector2(340, 24)
+	surge_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	surge_label.add_theme_font_size_override("font_size", 14)
+	surge_label.add_theme_color_override("font_color", Color(1.0, 0.54, 0.2))
+	surge_label.visible = false
+	hud.add_child(surge_label)
 
 	target_panel = PanelContainer.new()
 	target_panel.name = "TargetDiagnostics"
@@ -1279,6 +1377,17 @@ func _update_hud(delta: float) -> void:
 	else:
 		afterimage_label.text = "ECHO   /   READY" if cooldown <= 0.0 else "ECHO   /   RECHARGING"
 	afterimage_bar.value = 8.5 - cooldown
+
+	if surge_state == 1:
+		surge_label.visible = true
+		surge_label.text = "REACTOR SURGE  /  DISCHARGE IN %.1f" % surge_warning_timer
+		surge_label.add_theme_color_override("font_color", Color(1.0, 0.48, 0.18))
+	elif surge_state == 2:
+		surge_label.visible = true
+		surge_label.text = "REACTOR SURGE  /  SHOCKWAVE ACTIVE"
+		surge_label.add_theme_color_override("font_color", Color(1.0, 0.22, 0.12))
+	else:
+		surge_label.visible = false
 
 	var relay_ready := 0
 	var relay_active := 0
