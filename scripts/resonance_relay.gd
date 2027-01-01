@@ -19,6 +19,7 @@ var pulse_phase := 0.0
 var pulse_visual_timer := 0.0
 var network_charge := 0.0
 var network_source: Node3D
+var overdrive_amplified := false
 var activator: Node3D
 
 var core_material: StandardMaterial3D
@@ -129,6 +130,7 @@ func activate_from_player(user: Node3D) -> bool:
 	if get_state_code() != 0:
 		return false
 	activator = user
+	overdrive_amplified = is_instance_valid(user) and float(user.get("overdrive_timer")) > 0.0
 	_active_start(ACTIVE_DURATION, 0.32)
 	return true
 
@@ -147,6 +149,10 @@ func receive_network_charge(source: Node3D, amount: float, user: Node3D) -> bool
 		return false
 	network_source = source
 	activator = user
+	if is_instance_valid(source) and bool(source.get("overdrive_amplified")):
+		overdrive_amplified = true
+	elif is_instance_valid(user) and float(user.get("overdrive_timer")) > 0.0:
+		overdrive_amplified = true
 	network_charge = minf(NETWORK_CHARGE_THRESHOLD, network_charge + amount)
 	if network_charge >= NETWORK_CHARGE_THRESHOLD:
 		_active_start(NETWORK_ACTIVE_DURATION, 0.28)
@@ -213,7 +219,8 @@ func _send_network_charge() -> void:
 			best_distance = distance
 			next_relay = relay
 	if is_instance_valid(next_relay):
-		next_relay.call("receive_network_charge", self, NETWORK_CHARGE_PER_PULSE, activator)
+		var charge_amount := NETWORK_CHARGE_PER_PULSE * (1.45 if overdrive_amplified else 1.0)
+		next_relay.call("receive_network_charge", self, charge_amount, activator)
 
 
 func _emit_pulse() -> void:
@@ -224,14 +231,16 @@ func _emit_pulse() -> void:
 		if not is_instance_valid(enemy) or bool(enemy.get("is_defeated")):
 			continue
 		var offset := enemy.global_position - global_position
-		if absf(offset.y) > 2.2 or Vector2(offset.x, offset.z).length() > PULSE_RADIUS:
+		var pulse_radius := PULSE_RADIUS * (1.22 if overdrive_amplified else 1.0)
+		if absf(offset.y) > 2.2 or Vector2(offset.x, offset.z).length() > pulse_radius:
 			continue
 		if not enemy.has_method("take_damage"):
 			continue
-		enemy.call("take_damage", PULSE_DAMAGE)
+		var pulse_damage := PULSE_DAMAGE * (1.5 if overdrive_amplified else 1.0)
+		enemy.call("take_damage", pulse_damage)
 		if enemy.has_method("receive_melee_hit"):
 			var push_direction := Vector3(offset.x, 0.0, offset.z).normalized()
-			enemy.call("receive_melee_hit", push_direction, 4.0)
+			enemy.call("receive_melee_hit", push_direction, 4.8 if overdrive_amplified else 4.0)
 		hit_count += 1
 
 	if is_instance_valid(activator) and activator.has_method("on_relay_pulse"):
