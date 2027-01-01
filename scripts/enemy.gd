@@ -16,6 +16,8 @@ var stagger_timer := 0.0
 var attack_state := AttackState.CHASE
 var attack_warning := false
 var player: CharacterBody3D
+var body_collision: CollisionShape3D
+var dash_pass_timer: Timer
 
 var core_material: StandardMaterial3D
 var core_ring_material: StandardMaterial3D
@@ -86,16 +88,39 @@ func configure_for_wave(wave: int, enemy_variant: int = 0) -> void:
 	health = max_health
 
 func _ready() -> void:
-	var collision := CollisionShape3D.new()
+	body_collision = CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.38 if variant_id != 2 else 0.58
 	shape.height = 1.62 if variant_id != 2 else 2.05
-	collision.shape = shape
-	add_child(collision)
+	body_collision.shape = shape
+	add_child(body_collision)
 	_build_body()
 	_build_health_bar()
 	_build_attack_indicator()
 	player = get_tree().current_scene.get_node_or_null("Player") as CharacterBody3D
+
+func begin_dash_pass_through(duration: float = 0.24) -> void:
+	if is_defeated or not is_instance_valid(body_collision):
+		return
+	body_collision.set_deferred("disabled", true)
+	if is_instance_valid(dash_pass_timer):
+		dash_pass_timer.stop()
+		dash_pass_timer.queue_free()
+	dash_pass_timer = Timer.new()
+	dash_pass_timer.one_shot = true
+	dash_pass_timer.wait_time = maxf(duration, 0.06)
+	dash_pass_timer.timeout.connect(_end_dash_pass_through)
+	add_child(dash_pass_timer)
+	dash_pass_timer.start()
+
+
+func _end_dash_pass_through() -> void:
+	if not is_defeated and is_instance_valid(body_collision):
+		body_collision.set_deferred("disabled", false)
+	if is_instance_valid(dash_pass_timer):
+		dash_pass_timer.queue_free()
+	dash_pass_timer = null
+
 
 func _material(color: Color, glow: Color = Color.BLACK) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
