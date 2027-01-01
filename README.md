@@ -9,7 +9,7 @@ A retro-CGI biomechanical arena FPS prototype built for Godot 4.8.
   - Resonance Carbine — fast precision fire
   - Breach Scattergun — eight-pellet close-range burst
   - Pulse Lance — heavy shot that pierces up to three hostiles
-  - Gravity Maul — wide close-range impact swing that staggers and knocks back enemies; a timed post-dash strike deals critical damage and briefly phases through the struck target
+  - Gravity Maul — wide close-range impact swing that staggers and knocks back enemies; a timed post-dash strike creates a forward area impact, critically hitting a cluster while the dash phases through the crowd
 - Weapon switching on keys 1–4 or mouse wheel
 - Resonance combo: consecutive direct hits build charge; misses break the chain
 - Resonance Overdrive: full charge temporarily increases weapon fire rate and damage
@@ -44,10 +44,10 @@ A retro-CGI biomechanical arena FPS prototype built for Godot 4.8.
 | Mouse | Look |
 | Space | Jump |
 | Shift | Dash |
-| Left mouse | Fire / melee swing; during a dash with Gravity Maul, time a strike to trigger a critical pass-through |
+| Left mouse | Fire / melee swing; during a dash with Gravity Maul, strike to trigger a multi-target critical impact and pass through the crowd |
 | 1 / 2 / 3 / 4 or mouse wheel | Switch weapon |
 | E | Deploy Echo decoy |
-| Right mouse / F | Timed Deflect |
+| Right mouse / F | Timed Deflect; a successful parry releases a short-range pulse that damages and pushes nearby hostiles |
 | Esc | Pause / resume |
 
 ### Touchscreen
