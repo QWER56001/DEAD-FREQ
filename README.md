@@ -4,7 +4,7 @@ A retro-CGI biomechanical arena FPS prototype built for Godot 4.8.
 
 ## Current prototype
 
-- First-person movement, jump and dash with procedural movement sound cues, stepped camera bob, lateral lean, landing response and matching weapon sway
+- First-person movement, jump and dash with procedural movement sound cues, stepped camera bob, lateral lean, landing response, mouse-look inertia and matching weapon sway
 - Four handcrafted first-person weapons:
   - Resonance Carbine — fast precision fire
   - Breach Scattergun — eight-pellet close-range burst
