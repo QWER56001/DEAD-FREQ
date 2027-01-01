@@ -48,6 +48,7 @@ var weapon: Node3D
 var weapon_home := Vector3(0.32, -0.28, -0.55)
 var recoil := 0.0
 var move_animation_time := 0.0
+var landing_dip := 0.0
 var camera_base_position := Vector3(0, 0.55, 0)
 var coil_material: StandardMaterial3D
 var parry_ring: MeshInstance3D
@@ -274,23 +275,43 @@ func _build_lance(model: Node3D) -> void:
 	_weapon_sphere(model, 0.048, Vector3(0, 0.18, -0.2), cyan, 6, 3)
 
 func _build_maul(model: Node3D) -> void:
-	var dark := _material(Color(0.025, 0.032, 0.036))
-	var forged := _material(Color(0.34, 0.37, 0.34))
-	var edge := _material(Color(0.59, 0.62, 0.52))
-	var grip := _material(Color(0.075, 0.055, 0.045))
+	var dark := _material(Color(0.018, 0.026, 0.03))
+	var forged := _material(Color(0.27, 0.31, 0.30))
+	var edge := _material(Color(0.54, 0.59, 0.52))
+	var ceramic := _material(Color(0.16, 0.22, 0.21))
+	var grip := _material(Color(0.055, 0.045, 0.04))
 	var energy := _material(Color(0.12, 0.62, 0.57), Color(0.08, 1.0, 0.82))
-	_weapon_cylinder(model, 0.92, 0.065, Vector3(0, -0.08, 0.1), grip, Vector3(0, 0, PI / 2.0), 7)
-	_weapon_cylinder(model, 0.32, 0.105, Vector3(0, -0.04, 0.38), dark, Vector3(0, 0, PI / 2.0), 7)
-	_weapon_box(model, Vector3(0.52, 0.29, 0.28), Vector3(0, 0.02, -0.46), dark)
-	_weapon_box(model, Vector3(0.62, 0.12, 0.34), Vector3(0, 0.19, -0.46), forged)
-	_weapon_box(model, Vector3(0.7, 0.055, 0.31), Vector3(0, -0.15, -0.46), edge)
+	var amber := _material(Color(0.55, 0.19, 0.065), Color(0.72, 0.12, 0.025))
+
+	# The haft now runs into the head instead of sitting sideways across the view.
+	_weapon_cylinder(model, 1.05, 0.052, Vector3(0, -0.015, 0.045), grip, Vector3(PI / 2.0, 0, 0), 8)
+	_weapon_cylinder(model, 0.30, 0.083, Vector3(0, -0.015, 0.34), dark, Vector3(PI / 2.0, 0, 0), 8)
+	_weapon_cylinder(model, 0.12, 0.09, Vector3(0, -0.015, 0.48), forged, Vector3(PI / 2.0, 0, 0), 8)
+	_weapon_sphere(model, 0.075, Vector3(0, -0.015, 0.56), amber, 6, 3)
+
+	# Layered, asymmetric containment head with a bright resonance chamber.
+	_weapon_box(model, Vector3(0.62, 0.34, 0.34), Vector3(0, 0.015, -0.48), dark)
+	_weapon_box(model, Vector3(0.56, 0.25, 0.29), Vector3(0, 0.02, -0.50), forged)
+	_weapon_box(model, Vector3(0.42, 0.17, 0.035), Vector3(0, 0.02, -0.666), ceramic)
+	_weapon_box(model, Vector3(0.29, 0.09, 0.026), Vector3(0, 0.02, -0.691), edge)
+	_weapon_sphere(model, 0.078, Vector3(0, 0.02, -0.72), energy, 7, 4)
+	_weapon_ring(model, 0.085, 0.12, Vector3(0, 0.02, -0.735), energy, Vector3.ZERO)
+
 	for side in [-1.0, 1.0]:
-		_weapon_box(model, Vector3(0.2, 0.38, 0.3), Vector3(side * 0.31, 0.015, -0.46), forged, Vector3(0, 0, side * -0.18))
-		_weapon_cylinder(model, 0.3, 0.045, Vector3(side * 0.19, 0.015, -0.46), energy, Vector3(0, 0, PI / 2.0), 6)
-		_weapon_box(model, Vector3(0.055, 0.22, 0.26), Vector3(side * 0.46, 0.0, -0.46), edge)
-	_weapon_box(model, Vector3(0.1, 0.34, 0.18), Vector3(0, 0.025, -0.7), dark)
-	_weapon_sphere(model, 0.085, Vector3(0, 0.025, -0.78), energy, 6, 3)
-	_weapon_ring(model, 0.11, 0.15, Vector3(0, 0.025, -0.78), energy)
+		_weapon_box(model, Vector3(0.18, 0.42, 0.34), Vector3(side * 0.31, 0.015, -0.48), forged, Vector3(0, 0, side * -0.12))
+		_weapon_box(model, Vector3(0.07, 0.29, 0.36), Vector3(side * 0.405, 0.015, -0.48), edge, Vector3(0, 0, side * -0.12))
+		_weapon_cylinder(model, 0.27, 0.105, Vector3(side * 0.31, 0.015, -0.50), energy, Vector3(PI / 2.0, 0, 0), 7)
+		_weapon_ring(model, 0.082, 0.105, Vector3(side * 0.31, 0.015, -0.646), amber, Vector3.ZERO)
+		_weapon_box(model, Vector3(0.12, 0.07, 0.11), Vector3(side * 0.19, 0.22, -0.43), dark, Vector3(0, 0, side * 0.28))
+
+	# Visible grip collars, etched ribs and a rear counterweight finish the silhouette.
+	for i in range(4):
+		var z := 0.12 + float(i) * 0.075
+		_weapon_box(model, Vector3(0.12, 0.025, 0.035), Vector3(0, -0.015, z), edge)
+	for side in [-1.0, 1.0]:
+		_weapon_box(model, Vector3(0.035, 0.12, 0.20), Vector3(side * 0.075, 0.015, -0.12), amber)
+	_weapon_box(model, Vector3(0.20, 0.12, 0.16), Vector3(0, -0.02, -0.24), dark)
+	model.rotation.z = -0.055
 
 func _select_weapon(index: int, animate: bool = true) -> void:
 	if index < 0 or index >= weapon_models.size():
@@ -384,6 +405,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	record_elapsed += delta
+	var was_on_floor := is_on_floor()
 
 	if not is_on_floor():
 		velocity.y -= 20.0 * delta
@@ -412,6 +434,8 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, direction.z * SPEED, 38.0 * delta)
 
 	move_and_slide()
+	if not was_on_floor and is_on_floor():
+		landing_dip = 0.12
 
 	fire_cooldown = maxf(0.0, fire_cooldown - delta)
 	dash_cooldown = maxf(0.0, dash_cooldown - delta)
@@ -427,15 +451,35 @@ func _physics_process(delta: float) -> void:
 
 	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
 	if is_on_floor() and horizontal_speed > 0.65:
-		move_animation_time += delta * clampf(horizontal_speed / SPEED, 0.3, 1.3) * 8.0
+		move_animation_time += delta * clampf(horizontal_speed / SPEED, 0.3, 1.35) * 8.5
 	var move_factor := clampf(horizontal_speed / SPEED, 0.0, 1.0) if is_on_floor() else 0.0
-	var bob_offset := Vector3(sin(move_animation_time * 0.5) * 0.018, absf(sin(move_animation_time)) * 0.028, 0.0) * move_factor
-	camera.position = camera.position.lerp(camera_base_position + bob_offset, delta * 12.0)
+	var stride := sin(move_animation_time)
+	var idle_breath := sin(record_elapsed * 1.35)
+
+	landing_dip = move_toward(landing_dip, 0.0, delta * 0.72)
+	var camera_bob_x := sin(move_animation_time * 0.5) * 0.03 * move_factor
+	var camera_bob_y := absf(stride) * 0.047 * move_factor
+	var dash_dip := clampf(dash_timer / 0.2, 0.0, 1.0) * 0.035
+	var camera_target := camera_base_position + Vector3(camera_bob_x, camera_bob_y - landing_dip * 0.46 - dash_dip, 0.0)
+	camera.position = camera.position.lerp(camera_target, delta * 14.0)
+
+	var camera_roll_target := -input_dir.x * 0.038 + sin(move_animation_time * 0.5) * 0.014 * move_factor
+	var camera_pitch_bob := -absf(stride) * 0.014 * move_factor + idle_breath * 0.0025 + landing_dip * 0.38
+	camera.rotation.x = pitch + camera_pitch_bob
+	camera.rotation.z = lerpf(camera.rotation.z, camera_roll_target, delta * 10.0)
 
 	recoil = move_toward(recoil, 0.0, delta * 4.5)
 	if is_instance_valid(weapon):
-		var sway := Vector3(sin(move_animation_time * 0.5) * 0.014, -absf(sin(move_animation_time)) * 0.018, 0.0) * move_factor
-		weapon.position = weapon_home + sway + Vector3(0, recoil * 0.045, recoil * 0.12)
+		var weapon_weight := 1.18 if weapon_index == 3 else 1.0
+		var sway := Vector3(
+			(sin(move_animation_time * 0.5) * 0.024 - input_dir.x * 0.02) * move_factor,
+			(-absf(stride) * 0.035 + idle_breath * 0.004) * weapon_weight,
+			0.0
+		)
+		var dash_kick := Vector3(0.0, -dash_dip * 0.7, 0.075 * clampf(dash_timer / 0.2, 0.0, 1.0))
+		var weapon_target := weapon_home + sway + dash_kick + Vector3(0, recoil * 0.045, recoil * 0.12)
+		weapon.position = weapon.position.lerp(weapon_target, delta * 16.0)
+
 		if is_instance_valid(coil_material) and overdrive_timer <= 0.0:
 			var idle_pulse := 0.82 + 0.18 * sin(record_elapsed * 4.5)
 			coil_material.emission = Color(0.95, 0.07, 0.018) * idle_pulse
@@ -444,9 +488,11 @@ func _physics_process(delta: float) -> void:
 			parry_tilt = 0.12
 		elif parry_success_timer > 0.0:
 			parry_tilt = -0.18
-		weapon.rotation.z = lerpf(weapon.rotation.z, parry_tilt + sin(move_animation_time * 0.5) * 0.018 * move_factor, delta * 14.0)
-		weapon.rotation.x = lerpf(weapon.rotation.x, recoil * 0.16, delta * 16.0)
-		var target_fov := 95.0 if dash_timer > 0.0 else (91.0 if overdrive_timer > 0.0 else 88.0)
+		var weapon_roll := parry_tilt - input_dir.x * 0.075 + sin(move_animation_time * 0.5) * 0.026 * move_factor
+		weapon.rotation.z = lerpf(weapon.rotation.z, weapon_roll, delta * 12.0)
+		weapon.rotation.y = lerpf(weapon.rotation.y, -input_dir.x * 0.055 + idle_breath * 0.008, delta * 10.0)
+		weapon.rotation.x = lerpf(weapon.rotation.x, recoil * 0.16 + dash_dip * 0.55, delta * 16.0)
+		var target_fov := 95.0 if dash_timer > 0.0 else (91.0 if overdrive_timer > 0.0 else (89.5 if move_factor > 0.85 else 88.0))
 		if parry_success_timer > 0.0:
 			target_fov += 2.0
 		camera.fov = lerpf(camera.fov, target_fov, delta * 8.0)
