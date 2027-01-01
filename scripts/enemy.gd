@@ -88,6 +88,7 @@ func configure_for_wave(wave: int, enemy_variant: int = 0) -> void:
 	health = max_health
 
 func _ready() -> void:
+	add_to_group("hostiles")
 	body_collision = CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.38 if variant_id != 2 else 0.58
