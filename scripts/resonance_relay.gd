@@ -149,10 +149,9 @@ func receive_network_charge(source: Node3D, amount: float, user: Node3D) -> bool
 		return false
 	network_source = source
 	activator = user
-	if is_instance_valid(source) and bool(source.get("overdrive_amplified")):
-		overdrive_amplified = true
-	elif is_instance_valid(user) and float(user.get("overdrive_timer")) > 0.0:
-		overdrive_amplified = true
+	overdrive_amplified = is_instance_valid(source) and bool(source.get("overdrive_amplified"))
+	if is_instance_valid(user):
+		overdrive_amplified = overdrive_amplified or float(user.get("overdrive_timer")) > 0.0
 	network_charge = minf(NETWORK_CHARGE_THRESHOLD, network_charge + amount)
 	if network_charge >= NETWORK_CHARGE_THRESHOLD:
 		_active_start(NETWORK_ACTIVE_DURATION, 0.28)
@@ -175,19 +174,22 @@ func _process(delta: float) -> void:
 		active_timer = maxf(0.0, active_timer - delta)
 		pulse_timer -= delta
 		pulse_phase += delta * 4.4
-		core_material.emission = accent_color * (0.9 + sin(pulse_phase * 1.7) * 0.25)
+		var core_glow := 1.35 if overdrive_amplified else 0.9
+		core_material.emission = accent_color * (core_glow + sin(pulse_phase * 1.7) * 0.25)
 		if pulse_visual_timer > 0.0:
 			pulse_visual_timer = maxf(0.0, pulse_visual_timer - delta)
 			var pulse_progress := 1.0 - pulse_visual_timer / 0.55
 			pulse_ring.visible = true
 			pulse_ring.scale = Vector3.ONE * (0.9 + pulse_progress * 4.3)
-			pulse_material.albedo_color = Color(accent_color.r, accent_color.g, accent_color.b, (1.0 - pulse_progress) * 0.68)
-			pulse_material.emission = accent_color * ((1.0 - pulse_progress) * 0.7)
+			var pulse_alpha := 0.82 if overdrive_amplified else 0.68
+			var pulse_glow := 1.0 if overdrive_amplified else 0.7
+			pulse_material.albedo_color = Color(accent_color.r, accent_color.g, accent_color.b, (1.0 - pulse_progress) * pulse_alpha)
+			pulse_material.emission = accent_color * ((1.0 - pulse_progress) * pulse_glow)
 		else:
 			pulse_ring.visible = true
 			pulse_ring.scale = Vector3.ONE * (0.92 + sin(pulse_phase) * 0.06)
-			pulse_material.albedo_color = Color(accent_color.r, accent_color.g, accent_color.b, 0.24)
-			pulse_material.emission = accent_color * 0.18
+			pulse_material.albedo_color = Color(accent_color.r, accent_color.g, accent_color.b, 0.3 if overdrive_amplified else 0.24)
+			pulse_material.emission = accent_color * (0.34 if overdrive_amplified else 0.18)
 		if pulse_timer <= 0.0 and active_timer > 0.0:
 			_emit_pulse()
 			pulse_timer = PULSE_INTERVAL
