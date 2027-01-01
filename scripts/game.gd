@@ -6,6 +6,7 @@ var enemies: Array[Node3D] = []
 var stats_label: Label
 var wave_label: Label
 var afterimage_label: Label
+var relay_label: Label
 var target_panel: PanelContainer
 var target_label: Label
 var target_lock_label: Label
@@ -223,6 +224,8 @@ func _build_arena() -> void:
 		var marker := _mesh_box(point, Vector3(0.75, 0.025, 0.11), amber)
 		marker.rotation.y = -angle
 
+	_build_resonance_relays()
+
 	# Large corner supports; the pale bands are the arena's readable navigation markers.
 	for x in [-26.0, 26.0]:
 		for z in [-26.0, 26.0]:
@@ -412,6 +415,34 @@ func _box(pos: Vector3, size: Vector3, material: Material) -> void:
 	body.add_child(collision)
 	add_child(body)
 
+func _build_resonance_relays() -> void:
+	var relay_positions: Array[Vector3] = [
+		Vector3(9.2, 0.0, 0.0),
+		Vector3(-9.2, 0.0, 0.0),
+		Vector3(0.0, 0.0, 9.2),
+		Vector3(0.0, 0.0, -9.2)
+	]
+	var relay_colors: Array[Color] = [
+		Color(0.08, 0.82, 0.76),
+		Color(0.12, 0.72, 0.92),
+		Color(0.92, 0.42, 0.16),
+		Color(0.72, 0.58, 0.18)
+	]
+	for i in range(relay_positions.size()):
+		var relay := StaticBody3D.new()
+		relay.set_script(load("res://scripts/resonance_relay.gd"))
+		relay.call("configure", i, relay_colors[i])
+		relay.position = relay_positions[i]
+		relay.process_mode = Node.PROCESS_MODE_PAUSABLE
+		add_child(relay)
+
+	# Four shallow conduits connect the relays to the central floor ring.
+	var conduit_material := _mat(Color(0.08, 0.22, 0.22), Color(0.025, 0.16, 0.15), 0.52)
+	for side in [-1.0, 1.0]:
+		_mesh_box(Vector3(side * 7.25, 0.026, 0.0), Vector3(3.0, 0.028, 0.075), conduit_material)
+		_mesh_box(Vector3(0.0, 0.026, side * 7.25), Vector3(0.075, 0.028, 3.0), conduit_material)
+
+
 func _spawn_player() -> void:
 	player = CharacterBody3D.new()
 	player.name = "Player"
@@ -516,7 +547,7 @@ func _build_hud() -> void:
 
 	# Repeated instrument plates visually unify the HUD without covering the world.
 	_add_hud_plate("SectorPlate", Control.PRESET_TOP_LEFT, Vector2(12, 10), Vector2(282, 64), Color(0.68, 0.26, 0.13))
-	_add_hud_plate("EchoPlate", Control.PRESET_TOP_RIGHT, Vector2(-282, 10), Vector2(270, 50), Color(0.08, 0.58, 0.54))
+	_add_hud_plate("EchoPlate", Control.PRESET_TOP_RIGHT, Vector2(-282, 10), Vector2(270, 76), Color(0.08, 0.58, 0.54))
 	_add_hud_plate("VitalityPlate", Control.PRESET_BOTTOM_LEFT, Vector2(12, -110), Vector2(248, 90), Color(0.3, 0.68, 0.43))
 	_add_hud_plate("DeflectPlate", Control.PRESET_BOTTOM_LEFT, Vector2(12, -153), Vector2(248, 32), Color(0.08, 0.58, 0.54))
 	_add_hud_plate("ResonancePlate", Control.PRESET_CENTER_BOTTOM, Vector2(-198, -87), Vector2(396, 63), Color(0.68, 0.26, 0.13))
@@ -565,6 +596,15 @@ func _build_hud() -> void:
 	afterimage_label.add_theme_font_size_override("font_size", 14)
 	afterimage_label.add_theme_color_override("font_color", Color(0.36, 0.86, 0.82))
 	hud.add_child(afterimage_label)
+
+	relay_label = Label.new()
+	relay_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	relay_label.position = Vector2(-270, 49)
+	relay_label.size = Vector2(245, 18)
+	relay_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	relay_label.add_theme_font_size_override("font_size", 10)
+	relay_label.add_theme_color_override("font_color", Color(0.72, 0.58, 0.24))
+	hud.add_child(relay_label)
 
 	target_panel = PanelContainer.new()
 	target_panel.name = "TargetDiagnostics"
@@ -1206,6 +1246,27 @@ func _update_hud(delta: float) -> void:
 	else:
 		afterimage_label.text = "ECHO   /   READY" if cooldown <= 0.0 else "ECHO   /   RECHARGING"
 	afterimage_bar.value = 8.5 - cooldown
+
+	var relay_ready := 0
+	var relay_active := 0
+	var relay_recharging := 0
+	for relay in get_tree().get_nodes_in_group("resonance_relays"):
+		if not relay.has_method("get_state_code"):
+			continue
+		match int(relay.call("get_state_code")):
+			0:
+				relay_ready += 1
+			1:
+				relay_recharging += 1
+			2:
+				relay_active += 1
+	relay_label.text = "RELAYS  /  %d READY  ·  %d ACTIVE" % [relay_ready, relay_active]
+	if relay_active > 0:
+		relay_label.add_theme_color_override("font_color", Color(0.18, 1.0, 0.82))
+	elif relay_recharging > 0 and relay_ready == 0:
+		relay_label.add_theme_color_override("font_color", Color(0.82, 0.48, 0.2))
+	else:
+		relay_label.add_theme_color_override("font_color", Color(0.72, 0.58, 0.24))
 
 	var aiming := bool(player.get("aiming_at_enemy"))
 	var target_health := float(player.get("aim_target_health"))
