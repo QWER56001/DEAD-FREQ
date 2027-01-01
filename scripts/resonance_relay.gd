@@ -103,6 +103,7 @@ func _build_relay() -> void:
 	pulse_mesh.rings = 28
 	pulse_mesh.ring_segments = 8
 	pulse_ring = _add_visual(pulse_mesh, Vector3(0, 0.23, 0), pulse_material)
+	pulse_ring.rotation.x = PI / 2.0
 	pulse_ring.visible = false
 
 
@@ -181,14 +182,16 @@ func _process(delta: float) -> void:
 			pulse_visual_timer = maxf(0.0, pulse_visual_timer - delta)
 			var pulse_progress := 1.0 - pulse_visual_timer / 0.55
 			pulse_ring.visible = true
-			pulse_ring.scale = Vector3.ONE * (0.9 + pulse_progress * 4.3)
+			var pulse_scale := 0.9 + pulse_progress * 4.3
+			pulse_ring.scale = Vector3(pulse_scale, pulse_scale, 1.0)
 			var pulse_alpha := 0.82 if overdrive_amplified else 0.68
 			var pulse_glow := 1.0 if overdrive_amplified else 0.7
 			pulse_material.albedo_color = Color(accent_color.r, accent_color.g, accent_color.b, (1.0 - pulse_progress) * pulse_alpha)
 			pulse_material.emission = accent_color * ((1.0 - pulse_progress) * pulse_glow)
 		else:
 			pulse_ring.visible = true
-			pulse_ring.scale = Vector3.ONE * (0.92 + sin(pulse_phase) * 0.06)
+			var idle_scale := 0.92 + sin(pulse_phase) * 0.06
+			pulse_ring.scale = Vector3(idle_scale, idle_scale, 1.0)
 			pulse_material.albedo_color = Color(accent_color.r, accent_color.g, accent_color.b, 0.3 if overdrive_amplified else 0.24)
 			pulse_material.emission = accent_color * (0.34 if overdrive_amplified else 0.18)
 		if pulse_timer <= 0.0 and active_timer > 0.0:
@@ -201,7 +204,8 @@ func _process(delta: float) -> void:
 			pulse_ring.visible = true
 			pulse_material.albedo_color = Color(accent_color.r, accent_color.g, accent_color.b, 0.12 + network_charge * 0.18)
 			pulse_material.emission = accent_color * (0.12 + network_charge * 0.24)
-			pulse_ring.scale = Vector3.ONE * (0.82 + network_charge * 0.12)
+			var charge_scale := 0.82 + network_charge * 0.12
+			pulse_ring.scale = Vector3(charge_scale, charge_scale, 1.0)
 			core_material.emission = accent_color * (0.28 + network_charge * 0.55)
 		else:
 			pulse_ring.visible = false
