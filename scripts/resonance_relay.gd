@@ -151,10 +151,12 @@ func _process(delta: float) -> void:
 			pulse_ring.visible = true
 			pulse_ring.scale = Vector3.ONE * (0.9 + pulse_progress * 4.3)
 			pulse_material.albedo_color = Color(accent_color.r, accent_color.g, accent_color.b, (1.0 - pulse_progress) * 0.68)
+			pulse_material.emission = accent_color * ((1.0 - pulse_progress) * 0.7)
 		else:
 			pulse_ring.visible = true
 			pulse_ring.scale = Vector3.ONE * (0.92 + sin(pulse_phase) * 0.06)
 			pulse_material.albedo_color = Color(accent_color.r, accent_color.g, accent_color.b, 0.24)
+			pulse_material.emission = accent_color * 0.18
 		if pulse_timer <= 0.0 and active_timer > 0.0:
 			_emit_pulse()
 			pulse_timer = PULSE_INTERVAL
