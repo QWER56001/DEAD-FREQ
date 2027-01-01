@@ -13,9 +13,9 @@ A retro-CGI biomechanical arena FPS prototype built for Godot 4.8.
 - Weapon switching on keys 1–4 or mouse wheel
 - Resonance combo: consecutive direct hits build charge; misses break the chain
 - Resonance Overdrive: full charge temporarily increases weapon fire rate and damage
-- Echo decoy replays the last 2.4 seconds of movement and draws nearby enemies away; when a hostile catches the decoy, it detonates in a short-range burst that damages and staggers nearby hostiles
+- Echo decoy replays the last 2.4 seconds of movement and draws nearby enemies away; when a hostile catches the decoy, it detonates in a short-range burst that damages and staggers nearby hostiles, rewarding a well-placed bait
 - Deflect: a short timed parry against clearly telegraphed close-range attacks; a successful parry releases a short-range pulse that damages and pushes nearby hostiles
-- Resonance Relays: four shootable arena pylons form a linked diamond circuit; a charged relay pulses against nearby hostiles, then passes charge to a neighboring ready relay to create a cascading chain
+- Resonance Relays: four shootable arena pylons form a linked diamond circuit; a charged relay pulses against nearby hostiles, then passes charge to a neighboring relay to create a cascading chain; activating one during Resonance Overdrive increases pulse damage and radius and speeds up the chain
 - Three enemy archetypes with distinct silhouettes, materials, segmented two-joint limbs and individual procedural gait animations:
   - Sentinel — balanced hovering pursuer
   - Skitter — fast, weaving six-limbed attacker
@@ -48,7 +48,7 @@ A retro-CGI biomechanical arena FPS prototype built for Godot 4.8.
 | Shift | Dash |
 | Left mouse | Fire / melee swing; shoot a Resonance Relay to activate its pulses; during a dash with Gravity Maul, strike to trigger a multi-target critical impact and pass through the crowd |
 | 1 / 2 / 3 / 4 or mouse wheel | Switch weapon |
-| E | Deploy Echo decoy |
+| E | Deploy Echo decoy; if a hostile catches it, it detonates and damages nearby enemies |
 | Right mouse / F | Timed Deflect; a successful parry releases a short-range pulse that damages and pushes nearby hostiles |
 | Esc | Pause / resume |
 
