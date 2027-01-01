@@ -7,6 +7,7 @@ const JUMP_VELOCITY := 6.4
 const MOUSE_SENS := 0.0022
 const RECORD_STEP := 0.06
 const RECORD_TIME := 2.4
+const DASH_MAUL_WINDOW := 0.34
 
 var health := 100.0
 var resonance := 0.0
@@ -17,6 +18,8 @@ var overdrive_timer := 0.0
 
 var dash_timer := 0.0
 var dash_cooldown := 0.0
+var dash_combo_window := 0.0
+var dash_combo_used := false
 var afterimage_cooldown := 0.0
 var record_clock := 0.0
 var record_elapsed := 0.0
@@ -39,6 +42,7 @@ var aim_target_max_health := 0.0
 var aim_target_distance := 0.0
 var aim_target_warning := false
 var hit_confirm_timer := 0.0
+var critical_hit_timer := 0.0
 var damage_feedback_timer := 0.0
 
 var camera: Camera3D
@@ -136,7 +140,9 @@ func _on_touch_pause_pressed() -> void:
 func _material(color: Color, glow: Color = Color.BLACK) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
-	material.roughness = 0.55
+	material.metallic = 0.22
+	material.roughness = 0.44
+	material.specular = 0.48
 	if glow != Color.BLACK:
 		material.emission_enabled = true
 		material.emission = glow
@@ -227,6 +233,8 @@ func _build_carbine(model: Node3D) -> void:
 	# Raised sight rail, side service panels and fastener heads add a manufactured profile.
 	_weapon_box(model, Vector3(0.10, 0.035, 0.28), Vector3(0, 0.205, -0.16), dark)
 	_weapon_box(model, Vector3(0.065, 0.025, 0.14), Vector3(0, 0.232, -0.29), pale)
+	_weapon_box(model, Vector3(0.22, 0.045, 0.055), Vector3(0, 0.112, 0.27), dark)
+	_weapon_box(model, Vector3(0.12, 0.018, 0.035), Vector3(0, 0.14, 0.30), red)
 	for side in [-1.0, 1.0]:
 		_weapon_box(model, Vector3(0.026, 0.105, 0.18), Vector3(side * 0.145, 0.0, 0.055), shell)
 		_weapon_sphere(model, 0.018, Vector3(side * 0.164, 0.04, 0.015), edge, 6, 3)
@@ -268,6 +276,8 @@ func _build_scattergun(model: Node3D) -> void:
 	_weapon_box(model, Vector3(0.09, 0.045, 0.42), Vector3(0, 0.19, -0.35), dark)
 	_weapon_box(model, Vector3(0.06, 0.055, 0.12), Vector3(0, 0.22, -0.72), warning)
 	_weapon_box(model, Vector3(0.16, 0.025, 0.15), Vector3(0, 0.18, 0.19), edge)
+	_weapon_box(model, Vector3(0.22, 0.028, 0.075), Vector3(0, 0.205, 0.12), warning)
+	_weapon_box(model, Vector3(0.08, 0.032, 0.20), Vector3(0, 0.235, -0.22), edge)
 
 func _build_lance(model: Node3D) -> void:
 	var dark := _material(Color(0.025, 0.04, 0.045))
@@ -295,6 +305,8 @@ func _build_lance(model: Node3D) -> void:
 		_weapon_box(model, Vector3(0.025, 0.08, 0.13), Vector3(side * 0.16, 0.035, -0.61), cyan)
 		_weapon_sphere(model, 0.025, Vector3(side * 0.17, 0.04, -0.28), cyan, 6, 3)
 	_weapon_box(model, Vector3(0.25, 0.045, 0.09), Vector3(0, 0.12, -0.2), ceramic)
+	_weapon_box(model, Vector3(0.16, 0.028, 0.10), Vector3(0, -0.06, 0.24), dark)
+	_weapon_box(model, Vector3(0.11, 0.015, 0.06), Vector3(0, -0.04, 0.24), cyan)
 	_weapon_sphere(model, 0.048, Vector3(0, 0.18, -0.2), cyan, 6, 3)
 
 func _build_maul(model: Node3D) -> void:
@@ -334,6 +346,9 @@ func _build_maul(model: Node3D) -> void:
 	for side in [-1.0, 1.0]:
 		_weapon_box(model, Vector3(0.035, 0.12, 0.20), Vector3(side * 0.075, 0.015, -0.12), amber)
 	_weapon_box(model, Vector3(0.20, 0.12, 0.16), Vector3(0, -0.02, -0.24), dark)
+	_weapon_box(model, Vector3(0.18, 0.025, 0.10), Vector3(0, -0.19, -0.48), amber)
+	for side in [-1.0, 1.0]:
+		_weapon_sphere(model, 0.035, Vector3(side * 0.39, 0.22, -0.48), edge, 6, 3)
 	model.rotation.z = -0.055
 
 func _select_weapon(index: int, animate: bool = true) -> void:
@@ -444,7 +459,9 @@ func _physics_process(delta: float) -> void:
 	var dash_requested := Input.is_action_just_pressed("dash") or touch_dash_requested
 	touch_dash_requested = false
 	if dash_requested and dash_cooldown <= 0.0 and direction.length() > 0.1:
-		dash_timer = 0.2
+		dash_timer = 0.22
+		dash_combo_window = DASH_MAUL_WINDOW
+		dash_combo_used = false
 		dash_cooldown = 0.95
 		velocity.x = direction.x * 23.0
 		velocity.z = direction.z * 23.0
@@ -468,6 +485,8 @@ func _physics_process(delta: float) -> void:
 	parry_cooldown_timer = maxf(0.0, parry_cooldown_timer - delta)
 	parry_success_timer = maxf(0.0, parry_success_timer - delta)
 	hit_confirm_timer = maxf(0.0, hit_confirm_timer - delta)
+	critical_hit_timer = maxf(0.0, critical_hit_timer - delta)
+	dash_combo_window = maxf(0.0, dash_combo_window - delta)
 	_update_parry_visual(delta)
 	damage_feedback_timer = maxf(0.0, damage_feedback_timer - delta)
 	_update_resonance(delta)
@@ -660,16 +679,100 @@ func _shoot_maul() -> void:
 	if fire_cooldown > 0.0:
 		return
 	fire_cooldown = 0.9 if overdrive_timer <= 0.0 else 0.72
-	recoil = 0.8
-	var maul_model: Node3D = weapon_models[3]
-	maul_model.rotation = Vector3(-0.75, 0.0, 0.72)
-	var swing := create_tween()
-	swing.tween_property(maul_model, "rotation", Vector3(1.05, 0.0, -0.82), 0.12).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	swing.tween_property(maul_model, "rotation", Vector3.ZERO, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var dash_combo_ready := dash_combo_window > 0.0 and not dash_combo_used
+	if dash_combo_ready:
+		dash_combo_used = true
+		recoil = 1.35
+	else:
+		recoil = 0.8
 
-	var origin := camera.global_position
+	var maul_model: Node3D = weapon_models[3]
+	if dash_combo_ready:
+		maul_model.rotation = Vector3(-1.28, 0.0, 1.05)
+		var dash_swing := create_tween()
+		dash_swing.tween_property(maul_model, "rotation", Vector3(1.42, 0.0, -1.12), 0.075).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		dash_swing.tween_property(maul_model, "rotation", Vector3.ZERO, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	else:
+		maul_model.rotation = Vector3(-0.75, 0.0, 0.72)
+		var swing := create_tween()
+		swing.tween_property(maul_model, "rotation", Vector3(1.05, 0.0, -0.82), 0.12).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		swing.tween_property(maul_model, "rotation", Vector3.ZERO, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
 	var facing := -camera.global_transform.basis.z
 	var flat_direction := Vector3(facing.x, 0.0, facing.z).normalized()
+	var struck := 0
+
+	if dash_combo_ready:
+		var dash_target := _find_dash_maul_target(flat_direction)
+		if is_instance_valid(dash_target):
+			var critical_damage := (94.0 if overdrive_timer > 0.0 else 82.0) * 2.35
+			dash_target.call("begin_dash_pass_through", 0.24)
+			dash_target.call("take_damage", critical_damage)
+			if dash_target.has_method("receive_melee_hit"):
+				dash_target.call("receive_melee_hit", flat_direction, 5.0)
+			_spawn_beam(global_position + Vector3.UP * 0.78, dash_target.global_position + Vector3.UP * 0.52, Color(0.14, 1.0, 0.82), 0.15, 0.16)
+			struck = 1
+			critical_hit_timer = 0.62
+			hit_confirm_timer = 0.32
+			_add_resonance(18.0)
+			_register_combo()
+			_play_sfx("impact")
+		else:
+			struck = _perform_standard_maul_swing(flat_direction)
+	else:
+		struck = _perform_standard_maul_swing(flat_direction)
+
+	if struck <= 0:
+		_break_combo()
+	_play_sfx("maul")
+	_muzzle_flash(Color(0.08, 0.95, 0.82), 2.0 if struck > 0 else 1.5)
+
+
+func _find_dash_maul_target(flat_direction: Vector3) -> Node3D:
+	var center := global_position + flat_direction * 2.3 + Vector3.UP * 0.12
+	var hit_shape := SphereShape3D.new()
+	hit_shape.radius = 1.75
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = hit_shape
+	query.transform = Transform3D(Basis.IDENTITY, center)
+	query.exclude = [get_rid()]
+	query.collide_with_bodies = true
+	var contacts := get_world_3d().direct_space_state.intersect_shape(query, 24)
+	var best_target: Node3D
+	var best_distance := INF
+
+	for contact in contacts:
+		var target: Object = contact.get("collider")
+		if target == null or not target.has_method("take_damage") or not target.has_method("begin_dash_pass_through"):
+			continue
+		var target_node := target as Node3D
+		if not is_instance_valid(target_node):
+			continue
+		var to_target := target_node.global_position - global_position
+		var horizontal := Vector3(to_target.x, 0.0, to_target.z)
+		var distance := horizontal.length()
+		if distance < 0.1 or distance > 4.5 or absf(to_target.y) > 1.8:
+			continue
+		if flat_direction.dot(horizontal.normalized()) < 0.62:
+			continue
+
+		var ray_start := global_position + Vector3.UP * 0.65
+		var ray_end := target_node.global_position + Vector3.UP * 0.55
+		var ray := PhysicsRayQueryParameters3D.create(ray_start, ray_end)
+		ray.exclude = [get_rid()]
+		var obstruction := get_world_3d().direct_space_state.intersect_ray(ray)
+		if not obstruction.is_empty() and obstruction.get("collider") != target:
+			continue
+
+		if distance < best_distance:
+			best_distance = distance
+			best_target = target_node
+
+	return best_target
+
+
+func _perform_standard_maul_swing(flat_direction: Vector3) -> int:
+	var origin := camera.global_position
 	var center := origin + flat_direction * 1.7 + Vector3(0, -0.42, 0)
 	var hit_shape := SphereShape3D.new()
 	hit_shape.radius = 2.45
@@ -680,6 +783,7 @@ func _shoot_maul() -> void:
 	query.collide_with_bodies = true
 	var contacts := get_world_3d().direct_space_state.intersect_shape(query, 16)
 	var struck := 0
+
 	for contact in contacts:
 		var target: Object = contact.get("collider")
 		if target == null or not target.has_method("take_damage"):
@@ -698,13 +802,11 @@ func _shoot_maul() -> void:
 		struck += 1
 		hit_confirm_timer = 0.2
 		_add_resonance(5.5)
+
 	if struck > 0:
 		_register_combo()
 		_play_sfx("impact")
-	else:
-		_break_combo()
-	_play_sfx("maul")
-	_muzzle_flash(Color(0.08, 0.95, 0.82), 1.5)
+	return struck
 
 func _fire_ray(spread: float, max_distance: float, damage_amount: float, color: Color, width: float, duration: float) -> bool:
 	var origin := camera.global_position
