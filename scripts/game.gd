@@ -64,6 +64,12 @@ var intermission_timer := 0.0
 
 const ARENA_HALF_SIZE := 30.0
 const UPPER_WALK_CENTER := 22.1
+const LOWER_COVER_POSITIONS := [
+	Vector2(-18.0, -6.5),
+	Vector2(18.0, 6.5),
+	Vector2(-6.5, 18.0),
+	Vector2(6.5, -18.0)
+]
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -612,6 +618,13 @@ func _random_spawn_point() -> Vector3:
 			var radius := randf_range(18.0, 24.0)
 			candidate = Vector3(cos(angle) * radius, 0.85, sin(angle) * radius)
 			if absf(absf(candidate.x) - 12.0) < 1.25 and absf(absf(candidate.z) - 12.0) < 1.25:
+				continue
+			var cover_spawn_blocked := false
+			for cover_position in LOWER_COVER_POSITIONS:
+				if Vector2(candidate.x, candidate.z).distance_to(cover_position) < 2.8:
+					cover_spawn_blocked = true
+					break
+			if cover_spawn_blocked:
 				continue
 		if not is_instance_valid(player) or candidate.distance_to(player.global_position) > 8.0:
 			return candidate
