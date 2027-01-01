@@ -990,6 +990,60 @@ func on_relay_pulse(hit_count: int) -> void:
 	hit_confirm_timer = maxf(hit_confirm_timer, 0.16)
 
 
+func on_echo_consumed(echo_position: Vector3) -> void:
+	ghost = null
+	ghost_frames.clear()
+	echo_time_remaining = 0.0
+	var hit_count := 0
+	for candidate in get_tree().get_nodes_in_group("hostiles"):
+		var enemy := candidate as Node3D
+		if not is_instance_valid(enemy) or bool(enemy.get("is_defeated")):
+			continue
+		var offset := enemy.global_position - echo_position
+		var horizontal_distance := Vector2(offset.x, offset.z).length()
+		if horizontal_distance > 4.1 or absf(offset.y) > 2.1:
+			continue
+		if not enemy.has_method("take_damage"):
+			continue
+		enemy.call("take_damage", 22.0)
+		if enemy.has_method("receive_melee_hit"):
+			var push_direction := Vector3(offset.x, 0.0, offset.z).normalized()
+			if push_direction.length_squared() < 0.01:
+				push_direction = -global_transform.basis.z
+			enemy.call("receive_melee_hit", push_direction, 7.2)
+		hit_count += 1
+	if hit_count > 0:
+		_add_resonance(minf(12.0, float(hit_count) * 2.4))
+		hit_confirm_timer = maxf(hit_confirm_timer, 0.24)
+		_play_sfx("impact")
+	_spawn_echo_burst(echo_position)
+
+
+func _spawn_echo_burst(burst_position: Vector3) -> void:
+	var burst := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.3
+	sphere.height = 0.6
+	sphere.radial_segments = 8
+	sphere.rings = 5
+	burst.mesh = sphere
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.16, 0.92, 0.86, 0.42)
+	material.emission_enabled = true
+	material.emission = Color(0.08, 0.9, 0.84)
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	burst.material_override = material
+	burst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	get_tree().current_scene.add_child(burst)
+	burst.global_position = burst_position + Vector3.UP * 0.72
+	var burst_tween := create_tween()
+	burst_tween.set_parallel(true)
+	burst_tween.tween_property(burst, "scale", Vector3(13.0, 8.0, 13.0), 0.34).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	burst_tween.tween_property(burst, "transparency", 1.0, 0.34)
+	burst_tween.chain().tween_callback(burst.queue_free)
+
+
 func on_enemy_killed() -> void:
 	_add_resonance(12.0)
 	health = minf(100.0, health + 3.0)
