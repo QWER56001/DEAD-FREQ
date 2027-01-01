@@ -23,6 +23,7 @@ var health_bar: ProgressBar
 var health_fill_style: StyleBoxFlat
 var afterimage_bar: ProgressBar
 var crosshair: Label
+var critical_label: Label
 var damage_overlay: ColorRect
 var reactor_root: Node3D
 var reactor_inner_ring: MeshInstance3D
@@ -703,6 +704,18 @@ func _build_hud() -> void:
 	crosshair.add_theme_color_override("font_color", Color(1.0, 0.42, 0.22))
 	hud.add_child(crosshair)
 
+	critical_label = Label.new()
+	critical_label.name = "CriticalHitReadout"
+	critical_label.set_anchors_preset(Control.PRESET_CENTER)
+	critical_label.position = Vector2(-115, 28)
+	critical_label.size = Vector2(230, 26)
+	critical_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	critical_label.add_theme_font_size_override("font_size", 14)
+	critical_label.add_theme_color_override("font_color", Color(0.18, 1.0, 0.82))
+	critical_label.text = "DASH IMPACT  /  CRITICAL"
+	critical_label.visible = false
+	hud.add_child(critical_label)
+
 	weapon_label = Label.new()
 	weapon_label.name = "WeaponReadout"
 	weapon_label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -1219,6 +1232,8 @@ func _update_hud(delta: float) -> void:
 		target_lock_label.text = "NO LINK"
 		target_status_label.text = "NO SIGNAL"
 	var hit_confirm := float(player.get("hit_confirm_timer"))
+	var critical_hit := float(player.get("critical_hit_timer"))
+	critical_label.visible = critical_hit > 0.0
 
 	var parry_window := float(player.get("parry_window_timer"))
 	var parry_success := float(player.get("parry_success_timer"))
@@ -1236,7 +1251,9 @@ func _update_hud(delta: float) -> void:
 		parry_label.text = "DEFLECT RECHARGE  /  %.1f S" % parry_cooldown
 		parry_label.add_theme_color_override("font_color", Color(0.48, 0.55, 0.53))
 	crosshair.text = "x" if hit_confirm > 0.0 else "+"
-	if hit_confirm > 0.0:
+	if critical_hit > 0.0:
+		crosshair.add_theme_color_override("font_color", Color(0.18, 1.0, 0.82))
+	elif hit_confirm > 0.0:
 		crosshair.add_theme_color_override("font_color", Color(0.92, 1.0, 0.9))
 	else:
 		crosshair.add_theme_color_override("font_color", Color(0.15, 0.95, 0.84) if aiming else Color(1.0, 0.42, 0.22))
@@ -1251,11 +1268,15 @@ func _add_retro_post() -> void:
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var post_material := ShaderMaterial.new()
 	post_material.shader = load("res://shaders/retro_post.gdshader")
-	post_material.set_shader_parameter("pixel_resolution", Vector2(640.0, 360.0))
-	post_material.set_shader_parameter("color_steps", 11.0)
-	post_material.set_shader_parameter("dither_amount", 0.24)
-	post_material.set_shader_parameter("vignette_strength", 0.09)
-	post_material.set_shader_parameter("scanline_strength", 0.012)
+	post_material.set_shader_parameter("pixel_resolution", Vector2(800.0, 450.0))
+	post_material.set_shader_parameter("contrast_strength", 0.82)
+	post_material.set_shader_parameter("saturation_strength", 0.88)
+	post_material.set_shader_parameter("quantize_strength", 0.28)
+	post_material.set_shader_parameter("color_steps", 24.0)
+	post_material.set_shader_parameter("dither_amount", 0.035)
+	post_material.set_shader_parameter("vignette_strength", 0.065)
+	post_material.set_shader_parameter("scanline_strength", 0.006)
+	post_material.set_shader_parameter("grain_strength", 0.007)
 	overlay.material = post_material
 	post_layer.add_child(overlay)
 	add_child(post_layer)
