@@ -5,6 +5,10 @@ const RECHARGE_DURATION := 13.0
 const PULSE_INTERVAL := 1.35
 const PULSE_RADIUS := 5.25
 const PULSE_DAMAGE := 12.0
+const NETWORK_LINK_RANGE := 14.25
+const NETWORK_CHARGE_PER_PULSE := 0.42
+const NETWORK_CHARGE_THRESHOLD := 1.0
+const NETWORK_ACTIVE_DURATION := 3.8
 
 var relay_index := 0
 var accent_color := Color(0.08, 0.82, 0.76)
@@ -13,6 +17,8 @@ var recharge_timer := 0.0
 var pulse_timer := 0.0
 var pulse_phase := 0.0
 var pulse_visual_timer := 0.0
+var network_charge := 0.0
+var network_source: Node3D
 var activator: Node3D
 
 var core_material: StandardMaterial3D
@@ -120,13 +126,30 @@ func _add_visual(mesh: Mesh, position: Vector3, material: Material) -> MeshInsta
 
 
 func activate_from_player(user: Node3D) -> bool:
-	if recharge_timer > 0.0 or active_timer > 0.0:
+	if get_state_code() != 0:
 		return false
 	activator = user
-	active_timer = ACTIVE_DURATION
+	_active_start(ACTIVE_DURATION, 0.32)
+	return true
+
+
+func _active_start(duration: float, first_pulse_delay: float) -> void:
+	network_charge = 0.0
+	network_source = null
+	active_timer = duration
 	recharge_timer = RECHARGE_DURATION
-	pulse_timer = 0.32
+	pulse_timer = first_pulse_delay
 	pulse_phase = 0.0
+
+
+func receive_network_charge(source: Node3D, amount: float, user: Node3D) -> bool:
+	if source == self or get_state_code() != 0:
+		return false
+	network_source = source
+	activator = user
+	network_charge = minf(NETWORK_CHARGE_THRESHOLD, network_charge + amount)
+	if network_charge >= NETWORK_CHARGE_THRESHOLD:
+		_active_start(NETWORK_ACTIVE_DURATION, 0.28)
 	return true
 
 
@@ -135,6 +158,8 @@ func get_state_code() -> int:
 		return 2
 	if recharge_timer > 0.0:
 		return 1
+	if network_charge > 0.0:
+		return 3
 	return 0
 
 
@@ -161,10 +186,34 @@ func _process(delta: float) -> void:
 			_emit_pulse()
 			pulse_timer = PULSE_INTERVAL
 	else:
-		pulse_ring.visible = false
-		pulse_ring.scale = Vector3.ONE
 		pulse_visual_timer = 0.0
-		core_material.emission = Color(0.24, 0.065, 0.018)
+		pulse_ring.scale = Vector3.ONE
+		if network_charge > 0.0 and recharge_timer <= 0.0:
+			pulse_ring.visible = true
+			pulse_material.albedo_color = Color(accent_color.r, accent_color.g, accent_color.b, 0.12 + network_charge * 0.18)
+			pulse_material.emission = accent_color * (0.12 + network_charge * 0.24)
+			pulse_ring.scale = Vector3.ONE * (0.82 + network_charge * 0.12)
+			core_material.emission = accent_color * (0.28 + network_charge * 0.55)
+		else:
+			pulse_ring.visible = false
+			core_material.emission = Color(0.24, 0.065, 0.018)
+
+
+func _send_network_charge() -> void:
+	var next_relay: Node3D
+	var best_distance := NETWORK_LINK_RANGE
+	for candidate in get_tree().get_nodes_in_group("resonance_relays"):
+		var relay := candidate as Node3D
+		if not is_instance_valid(relay) or relay == self or not relay.has_method("receive_network_charge"):
+			continue
+		if int(relay.call("get_state_code")) != 0:
+			continue
+		var distance := global_position.distance_to(relay.global_position)
+		if distance < best_distance:
+			best_distance = distance
+			next_relay = relay
+	if is_instance_valid(next_relay):
+		next_relay.call("receive_network_charge", self, NETWORK_CHARGE_PER_PULSE, activator)
 
 
 func _emit_pulse() -> void:
@@ -187,3 +236,4 @@ func _emit_pulse() -> void:
 
 	if is_instance_valid(activator) and activator.has_method("on_relay_pulse"):
 		activator.call("on_relay_pulse", hit_count)
+	_send_network_charge()
