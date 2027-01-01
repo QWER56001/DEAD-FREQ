@@ -405,11 +405,14 @@ func _update_reactor_surge(delta: float) -> void:
 			surge_state = 2
 			surge_radius = 1.5
 			surge_ring.visible = true
-			surge_ring.scale = Vector3(1.5, 1.0, 1.5)
+			surge_ring.scale = Vector3(1.5, 1.5, 1.0)
 	elif surge_state == 2:
+		if is_instance_valid(reactor_fill_light):
+			reactor_fill_light.light_color = Color(1.0, 0.24, 0.07)
+			reactor_fill_light.light_energy = 0.95
 		var previous_radius := surge_radius
 		surge_radius = minf(surge_radius + delta * 24.0, ARENA_HALF_SIZE - 0.5)
-		surge_ring.scale = Vector3(surge_radius, 1.0, surge_radius)
+		surge_ring.scale = Vector3(surge_radius, surge_radius, 1.0)
 		var ring_fade := clampf((ARENA_HALF_SIZE - surge_radius) / 18.0, 0.0, 1.0)
 		surge_ring_material.albedo_color = Color(1.0, 0.34, 0.12, ring_fade * 0.72)
 		surge_ring_material.emission = Color(0.95, 0.12, 0.025) * ring_fade
