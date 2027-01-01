@@ -508,7 +508,11 @@ func _physics_process(delta: float) -> void:
 	if target.is_in_group("echo_decoy"):
 		attack_warning = false
 		if distance <= 1.45:
-			target.queue_free()
+			if not bool(target.get_meta("consumed", false)):
+				target.set_meta("consumed", true)
+				if is_instance_valid(player) and player.has_method("on_echo_consumed"):
+					player.call("on_echo_consumed", target.global_position)
+				target.queue_free()
 			attack_state = AttackState.RECOVERY
 			recovery_timer = 0.32
 			velocity.x = 0.0
